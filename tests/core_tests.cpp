@@ -1,24 +1,38 @@
 #include "hk/core/engine.hpp"
 
-#include <cassert>
+#include <iostream>
 
 int main() {
     hk::core::Engine engine;
 
-    assert(!engine.is_initialized());
-    assert(engine.initialize());
-    assert(engine.is_initialized());
+    if (engine.is_initialized()) {
+        std::cerr << "New engine must not be initialized.\n";
+        return 1;
+    }
+
+    if (!engine.initialize() || !engine.is_initialized()) {
+        std::cerr << "Engine initialization failed.\n";
+        return 1;
+    }
 
     // Initialization is intentionally idempotent.
-    assert(engine.initialize());
-    assert(engine.is_initialized());
+    if (!engine.initialize() || !engine.is_initialized()) {
+        std::cerr << "Repeated initialization changed engine state.\n";
+        return 1;
+    }
 
     engine.shutdown();
-    assert(!engine.is_initialized());
+    if (engine.is_initialized()) {
+        std::cerr << "Shutdown did not reset engine state.\n";
+        return 1;
+    }
 
     // Shutdown is safe to call more than once.
     engine.shutdown();
-    assert(!engine.is_initialized());
+    if (engine.is_initialized()) {
+        std::cerr << "Repeated shutdown changed engine state.\n";
+        return 1;
+    }
 
     return 0;
 }
