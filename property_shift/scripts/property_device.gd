@@ -2,7 +2,7 @@ extends Node3D
 
 signal status_changed(message: String)
 signal property_changed(property_label: String)
-signal transfer_completed(target: Node, property_label: String)
+signal transfer_completed(source: Node, target: Node, property_label: String)
 signal target_changed(target_name: String, prompt: String, is_valid: bool)
 
 const MAX_DISTANCE: float = 16.0
@@ -94,7 +94,7 @@ func _update_target_feedback(hit: Dictionary) -> void:
 			if target_property == PROPERTY_NONE:
 				prompt = "Objet neutre — vise un cube avec une propriété."
 			else:
-				prompt = "Cible : " + target.call("get_property_label") + "  |  X : ABSORBER"
+				prompt = "Cible : " + _property_to_label(target_property) + "  |  X : ABSORBER"
 				is_valid = true
 		elif target_id == _source_instance_id:
 			prompt = "Source absorbée — vise un autre cube."
@@ -148,12 +148,14 @@ func interact(camera: Camera3D, player: Node3D) -> void:
 		return
 
 	var transferred_label := _property_to_label(_carried_property)
+	var source := instance_from_id(_source_instance_id) as Node
 	target.call("set_property", _carried_property)
 	_carried_property = PROPERTY_NONE
 	_source_instance_id = 0
 	property_changed.emit("AUCUNE")
-	transfer_completed.emit(target, transferred_label)
 	status_changed.emit(transferred_label + " transféré vers " + target.name + ".")
+	if is_instance_valid(source):
+		transfer_completed.emit(source, target, transferred_label)
 
 
 func cancel_transfer() -> void:
