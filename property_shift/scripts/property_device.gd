@@ -3,6 +3,7 @@ extends Node3D
 signal status_changed(message: String)
 signal property_changed(property_label: String)
 signal transfer_completed(target: Node, property_label: String)
+signal target_changed(target_name: String, prompt: String, is_valid: bool)
 
 const MAX_DISTANCE: float = 16.0
 const PROPERTY_NONE: int = 0
@@ -12,6 +13,9 @@ var _source_instance_id: int = 0
 var _beam_instance: MeshInstance3D
 var _beam_mesh: ImmediateMesh
 var _beam_material: StandardMaterial3D
+var _last_target_id: int = 0
+var _last_prompt: String = ""
+var _highlighted_target: Node
 
 
 func _ready() -> void:
@@ -36,6 +40,8 @@ func _process(_delta: float) -> void:
 
 	var player := get_parent() as Node3D
 	var ray := _cast_ray(camera, player)
+	_update_target_feedback(ray)
+
 	var viewport_center := get_viewport().get_visible_rect().size * 0.5
 	var origin := camera.project_ray_origin(viewport_center)
 	var endpoint: Vector3 = ray["position"] if not ray.is_empty() else origin + camera.project_ray_normal(viewport_center) * MAX_DISTANCE
@@ -51,10 +57,50 @@ func _process(_delta: float) -> void:
 	_beam_instance.visible = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 
 
+func _update_target_feedback(hit: Dictionary) -> void:
+	var target: Node = hit.get("collider") as Node if not hit.is_empty() else null
+	if target == null or not target is RigidBody3D or not target.is_in_group("shiftable"):
+		target = null
+
+	var target_id := target.get_instance_id() if target != null else 0
+	var prompt := ""
+	var target_name := ""
+	var is_valid := false
+
+	if target != null:
+		target_name = target.name
+		var target_property := int(target.get("property_type"))
+		if _carried_property == PROPERTY_NONE:
+			if target_property == PROPERTY_NONE:
+				prompt = "Objet neutre — vise un cube avec un anneau lumineux."
+			else:
+				prompt = "Cible : " + _property_to_label(target_property) + " — CLIC GAUCHE pour absorber"
+				is_valid = true
+		elif target_id == _source_instance_id:
+			prompt = "Source déjà absorbée — vise un autre cube."
+		else:
+			prompt = "Cible : " + target_name + " — CLIC GAUCHE pour transférer " + _property_to_label(_carried_property)
+			is_valid = true
+	else:
+		prompt = "Place le réticule sur un cube pour le sélectionner."
+
+	if _highlighted_target != target:
+		if is_instance_valid(_highlighted_target):
+			_highlighted_target.call("set_targeted", false)
+		_highlighted_target = target
+		if is_instance_valid(_highlighted_target):
+			_highlighted_target.call("set_targeted", true)
+
+	if target_id != _last_target_id or prompt != _last_prompt:
+		_last_target_id = target_id
+		_last_prompt = prompt
+		target_changed.emit(target_name, prompt, is_valid)
+
+
 func interact(camera: Camera3D, player: Node3D) -> void:
 	var hit := _cast_ray(camera, player)
 	if hit.is_empty():
-		status_changed.emit("Aucune cible détectée. Vise un cube lumineux.")
+		status_changed.emit("Aucune cible détectée. Place le réticule sur un cube.")
 		return
 
 	var target := hit.get("collider") as Node
@@ -66,7 +112,7 @@ func interact(camera: Camera3D, player: Node3D) -> void:
 	if _carried_property == PROPERTY_NONE:
 		var target_property := int(target.get("property_type"))
 		if target_property == PROPERTY_NONE:
-			status_changed.emit("Cet objet est neutre. Cherche un cube lumineux.")
+			status_changed.emit("Cet objet est neutre. Cherche un cube avec un anneau lumineux.")
 			return
 
 		_carried_property = target_property
@@ -74,7 +120,7 @@ func interact(camera: Camera3D, player: Node3D) -> void:
 		target.call("set_property", PROPERTY_NONE)
 		var label := _property_to_label(_carried_property)
 		property_changed.emit(label)
-		status_changed.emit("Propriété " + label + " absorbée. Vise une autre cible.")
+		status_changed.emit("Propriété " + label + " absorbée. Vise un autre cube.")
 		return
 
 	if target_id == _source_instance_id:
