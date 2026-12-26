@@ -580,6 +580,8 @@ func _on_mechanism_deactivated(mechanism_name: String) -> void:
 
 
 func _reset_scene() -> void:
+	if _audio_player != null:
+		_audio_player.stop()
 	if _device != null:
 		_device.call("reset_device")
 	for mechanism in _mechanisms:
