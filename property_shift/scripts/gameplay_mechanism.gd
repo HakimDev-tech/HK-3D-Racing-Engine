@@ -61,6 +61,27 @@ func _physics_process(delta: float) -> void:
 		elif _is_active and timed_duration <= 0.0:
 			_deactivate()
 		return
+	if mode == Mode.GRIP_ZONE:
+		var qualifying_body := false
+		var stable_body := false
+		for id in _occupants.keys():
+			var grip_body := instance_from_id(int(id)) as RigidBody3D
+			if not is_instance_valid(grip_body):
+				_occupants.erase(id)
+				continue
+			if _body_has_required_property(grip_body):
+				qualifying_body = true
+				if grip_body.linear_velocity.length() <= stable_speed:
+					stable_body = true
+		if _is_active and not qualifying_body:
+			_deactivate()
+		elif not _is_active and stable_body:
+			_stable_time += delta
+			if _stable_time >= stable_duration:
+				_activate("ADHÉRENCE stabilisée : surface maîtrisée.")
+		elif not stable_body:
+			_stable_time = 0.0
+		return
 	if _is_active:
 		return
 	if mode == Mode.BOUNCE:
@@ -73,25 +94,6 @@ func _physics_process(delta: float) -> void:
 				bounce_body.linear_velocity.y = maxf(bounce_body.linear_velocity.y, bounce_impulse)
 				_activate("IMPULSION VALIDÉE : rebond détecté.")
 				return
-		return
-	if mode != Mode.GRIP_ZONE:
-		return
-	var has_valid_body := false
-	for id in _occupants.keys():
-		var body := instance_from_id(int(id)) as RigidBody3D
-		if not is_instance_valid(body):
-			_occupants.erase(id)
-			continue
-		if _body_has_required_property(body) and body.linear_velocity.length() <= stable_speed:
-			has_valid_body = true
-			break
-	if has_valid_body:
-		_stable_time += delta
-		if _stable_time >= stable_duration:
-			_activate("ADHÉRENCE stabilisée : surface maîtrisée.")
-	else:
-		_stable_time = 0.0
-
 
 func _on_body_entered(body: Node3D) -> void:
 	if not _is_enabled:
