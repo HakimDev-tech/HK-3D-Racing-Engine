@@ -1290,8 +1290,8 @@ func _is_valid_save_payload(payload: Variant) -> bool:
 	# challenge (index 9), then must contain all three mechanisms at completion.
 	if stage < 9 and not final_state.is_empty():
 		return false
-	if stage == 9 and final_state.size() >= 3:
-		return false
+	# Stage 9 may briefly contain all three flags between the third activation
+	# save and the immediately following transition to completed stage 10.
 	if stage == TOTAL_STAGES and final_state.size() != 3:
 		return false
 	if stage == TOTAL_STAGES:
