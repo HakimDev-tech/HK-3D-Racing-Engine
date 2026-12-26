@@ -100,3 +100,15 @@ Le chargement vérifie désormais la version, la structure, les objets attendus,
 ## Fiabilité des sauvegardes
 
 Le chargement valide le format avant de modifier la scène. Les écritures sont préparées dans un fichier temporaire, promues seulement après contrôle de l'écriture, puis relues et validées. La dernière sauvegarde principale valide est conservée en copie `.bak` ; une copie de secours valide est utilisée si le fichier principal est illisible ou malformé. Les fichiers de sauvegarde restent dans le dossier utilisateur Godot et ne sont pas versionnés dans Git.
+
+
+## Consolidation finale P5
+
+La consolidation P5 corrige deux cas de cohérence identifiés lors de la revue finale :
+
+- Depuis les paramètres ouverts pendant une pause, Échap revient désormais au menu Pause au lieu de reprendre la simulation derrière l'interface.
+- Les nouvelles sauvegardes version 2 enregistrent aussi l'état actif des mécanismes. À la reprise, leurs cibles sont replacées sur leur position canonique active/inactive plutôt que sur une position intermédiaire capturée pendant une animation.
+
+Le champ active_mechanisms est facultatif à la lecture : les sauvegardes version 2 antérieures restent acceptées et conservent leur ancien chemin de restauration. La version du format n'est pas incrémentée et aucune sauvegarde existante n'est migrée ou supprimée.
+
+La validation de livraison reste séparée de l'implémentation : l'import Godot, les essais en jeu, l'export Windows et les mesures sur Intel HD Graphics 4400 doivent être observés sur une machine disposant du moteur et du matériel concernés. Aucun résultat de ce type n'est revendiqué par cette revue statique.
