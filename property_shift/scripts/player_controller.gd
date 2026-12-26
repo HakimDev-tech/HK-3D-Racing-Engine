@@ -25,6 +25,16 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		# Never leave a hidden cursor trapped when Windows switches applications.
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		# Menus pause the tree; only resume capture when gameplay is actually active.
+		if is_inside_tree() and not get_tree().paused:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
 func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
