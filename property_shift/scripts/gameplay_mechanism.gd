@@ -62,7 +62,6 @@ func _physics_process(delta: float) -> void:
 			_deactivate()
 		return
 	if mode == Mode.GRIP_ZONE:
-		var qualifying_body := false
 		var stable_body := false
 		for id in _occupants.keys():
 			var grip_body := instance_from_id(int(id)) as RigidBody3D
@@ -70,7 +69,6 @@ func _physics_process(delta: float) -> void:
 				_occupants.erase(id)
 				continue
 			if _body_has_required_property(grip_body):
-				qualifying_body = true
 				if grip_body.linear_velocity.length() <= stable_speed:
 					stable_body = true
 		if _is_active and not stable_body:
