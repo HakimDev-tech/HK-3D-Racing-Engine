@@ -21,7 +21,7 @@ Aucun asset ou service externe n'est requis.
 | Absorber / transférer | X |
 | Décharger la propriété | Z |
 | Réinitialiser le laboratoire | R |
-| Libérer / reprendre la souris | Échap |
+| Ouvrir la pause | Échap |
 
 La caméra reste indépendante de l'orientation du personnage. Le joueur peut pousser les objets expérimentaux en marchant contre eux ; la masse influence leur accélération.
 
@@ -45,7 +45,7 @@ Les mécanismes sont réutilisables et comprennent :
 - zone de stabilité qui exige un objet adhérent suffisamment lent ;
 - porte associée à la zone de stabilité.
 
-Après les neuf étapes, les mécanismes restent accessibles pour l'expérimentation libre. R restaure les objets, leurs propriétés, leurs vitesses, les mécanismes, les animations suivies, l'appareil, le joueur et la progression.
+Après les dix étapes, les mécanismes restent accessibles pour l'expérimentation libre. R restaure les objets, leurs propriétés, leurs vitesses, les mécanismes, les animations suivies, l'appareil, le joueur et la progression.
 
 ## Feedback et audio
 
