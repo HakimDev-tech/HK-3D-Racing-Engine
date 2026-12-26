@@ -1,34 +1,44 @@
 # Property Shift
 
-Prototype de jeu de puzzle physique 3D construit avec Godot et GDScript.
+Prototype de jeu de puzzle physique 3D construit avec Godot 4 et GDScript.
 
 ## Ouvrir le projet
 
 1. Ouvrir Godot.
-2. Importer le projet en sélectionnant ce dossier.
+2. Importer le projet en sélectionnant le dossier `property_shift`.
 3. Vérifier que le renderer est **Compatibility** dans Project Settings > Rendering > Renderer.
-4. Lancer `scenes/main.tscn`.
+4. Lancer le projet avec F5.
 
 ## Commandes
 
 | Action | Contrôle |
 |---|---|
-| Déplacement | ZQSD / WASD |
+| Déplacement | Flèches directionnelles |
 | Caméra | Souris |
 | Saut | Espace |
-| Absorber / transférer | Clic gauche |
-| Décharger | Clic droit |
+| Absorber / transférer | X |
+| Décharger la propriété transportée | Z |
 | Réinitialiser | R |
-| Libérer la souris | Échap |
+| Libérer / reprendre la souris | Échap |
+
+La caméra est indépendante de l'orientation du personnage. Le réticule au centre de l'écran indique la direction du rayon. Un objet ciblé est surligné.
+
+## Défis guidés
+
+1. Transférer REBON de BounceCube vers TargetCube.
+2. Transférer ADHÉRENCE de GripCube vers BounceCube.
+3. Transférer POIDS de HeavyCube vers GripCube.
+
+Après les trois défis, le laboratoire reste ouvert pour l'expérimentation libre. R restaure les objets et recommence la séquence.
 
 ## Structure
 
 - `scenes/main.tscn` : scène principale.
-- `scripts/main.gd` : construction de la salle, HUD et reset.
-- `scripts/player_controller.gd` : déplacement et caméra.
-- `scripts/physics_object.gd` : objets et propriétés physiques.
-- `scripts/property_device.gd` : rayon et transfert.
+- `scripts/main.gd` : salle, HUD, défis et reset.
+- `scripts/player_controller.gd` : déplacement, caméra et contrôles.
+- `scripts/physics_object.gd` : objets, propriétés et feedback visuel.
+- `scripts/property_device.gd` : ciblage, rayon et transfert.
 
-## Notes
+## Notes techniques
 
-La salle et les objets sont construits par code : aucun asset externe n'est requis. Le projet utilise le renderer Compatibility pour viser du matériel graphique ancien. Les performances doivent être mesurées sur le PC cible.
+La salle et les objets sont construits par code : aucun asset externe n'est requis. Le renderer Compatibility et les effets géométriques légers visent le matériel ancien. Les performances et le comportement doivent encore être validés sur le PC cible ; aucun objectif de FPS n'est considéré comme atteint avant mesure.
