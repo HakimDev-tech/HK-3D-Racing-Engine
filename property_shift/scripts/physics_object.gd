@@ -12,6 +12,7 @@ var _base_color: Color = Color.WHITE
 var _body_material: StandardMaterial3D
 var _ring_material: StandardMaterial3D
 var _ring: MeshInstance3D
+var _is_targeted: bool = false
 
 
 func configure(object_name: String, tint: Color, initial_property: int) -> void:
@@ -65,6 +66,11 @@ func configure(object_name: String, tint: Color, initial_property: int) -> void:
 	set_property(initial_property)
 
 
+func set_targeted(value: bool) -> void:
+	_is_targeted = value
+	_update_visuals()
+
+
 func set_property(next_property: int) -> void:
 	property_type = clampi(next_property, ShiftProperty.NONE, ShiftProperty.HEAVY)
 
@@ -114,8 +120,9 @@ func _update_visuals() -> void:
 		ShiftProperty.HEAVY:
 			glow = Color(0.72, 0.48, 1.0)
 
-	_ring.visible = property_type != ShiftProperty.NONE
-	_ring_material.emission = glow
-	_ring_material.albedo_color = glow
-	_body_material.emission_enabled = property_type != ShiftProperty.NONE
-	_body_material.emission = glow * 0.16
+	_ring.visible = property_type != ShiftProperty.NONE or _is_targeted
+	var ring_glow := Color(0.35, 0.9, 1.0) if _is_targeted else glow
+	_ring_material.emission = ring_glow
+	_ring_material.albedo_color = ring_glow
+	_body_material.emission_enabled = property_type != ShiftProperty.NONE or _is_targeted
+	_body_material.emission = (Color(0.25, 0.8, 1.0) if _is_targeted else glow) * (0.42 if _is_targeted else 0.16)
