@@ -73,7 +73,7 @@ func _physics_process(delta: float) -> void:
 				qualifying_body = true
 				if grip_body.linear_velocity.length() <= stable_speed:
 					stable_body = true
-		if _is_active and not qualifying_body:
+		if _is_active and not stable_body:
 			_deactivate()
 		elif not _is_active and stable_body:
 			_stable_time += delta
