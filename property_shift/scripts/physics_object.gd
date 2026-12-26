@@ -124,6 +124,16 @@ func set_property(next_property: int) -> void:
 	_update_visuals()
 
 
+func reset_object(initial_property: int) -> void:
+	if _feedback_tween and _feedback_tween.is_running():
+		_feedback_tween.kill()
+	if _flash_tween and _flash_tween.is_running():
+		_flash_tween.kill()
+	scale = Vector3.ONE
+	_is_targeted = false
+	set_property(initial_property)
+
+
 func play_transfer_feedback() -> void:
 	if not is_inside_tree():
 		return
