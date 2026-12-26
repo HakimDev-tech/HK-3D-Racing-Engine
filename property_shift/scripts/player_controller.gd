@@ -60,6 +60,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		_camera_pivot.rotation.x = clampf(_camera_pivot.rotation.x, deg_to_rad(-55.0), deg_to_rad(18.0))
 		return
 
+	if event is InputEventMouseButton and event.pressed and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		get_viewport().set_input_as_handled()
+		return
+
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
