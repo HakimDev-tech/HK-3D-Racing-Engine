@@ -5,7 +5,7 @@ const OBJECT_SCRIPT = preload("res://scripts/physics_object.gd")
 const DEVICE_SCRIPT = preload("res://scripts/property_device.gd")
 const MECHANISM_SCRIPT = preload("res://scripts/gameplay_mechanism.gd")
 
-const TOTAL_STAGES := 9
+const TOTAL_STAGES := 10
 const TRANSFER_STAGES := {
 	0: {"source": "BounceCube", "target": "TargetCube", "property": "REBON", "instruction": "1/9  Transfère REBON du cube orange vers le cube bleu."},
 	1: {"source": "GripCube", "target": "BounceCube", "property": "ADHÉRENCE", "instruction": "2/9  Transfère ADHÉRENCE du cube vert vers le cube orange."},
@@ -17,7 +17,8 @@ const TRANSFER_STAGES := {
 const STAGE_INSTRUCTIONS := {
 	4: "5/9  DÉFI POIDS — place le cube violet chargé sur la plaque de pression.",
 	6: "7/9  DÉFI REBON — fais tomber le cube orange rebondissant sur le pad.",
-	8: "9/9  DÉFI ADHÉRENCE — stabilise le cube bleu sur la rampe."
+	8: "9/10  DÉFI ADHÉRENCE — stabilise le cube bleu sur la rampe.",
+	9: "10/10  ÉPREUVE FINALE — réactive la plaque de pression, le pad de rebond et la zone d’adhérence pour ouvrir la sortie."
 }
 
 var _player: CharacterBody3D
@@ -32,6 +33,8 @@ var _audio_streams: Dictionary = {}
 var _challenge_index: int = 0
 var _mechanisms: Array[Node] = []
 var _completed_mechanisms: Dictionary = {}
+var _final_sequence: Dictionary = {}
+var _final_gate: AnimatableBody3D
 var _initial_objects: Array[Dictionary] = []
 var _player_start_position := Vector3(0.0, 0.12, 6.0)
 
@@ -300,6 +303,7 @@ func _build_mechanisms() -> void:
 
 	var grip_gate := _create_moving_target("GripGate", Vector3(5.0, 2.5, -6.5), Vector3(3.2, 5.0, 0.28), Color(0.12, 0.62, 0.42))
 	_create_mechanism("GripStabilityZone", 2, Vector3(5.0, 1.0, -4.0), Vector3(3.1, 2.2, 4.2), 2, grip_gate, Vector3(5.0, 7.5, -6.5), 0.0)
+	_final_gate = _create_moving_target("FinalGate", Vector3(0.0, 2.5, -9.5), Vector3(4.0, 5.0, 0.28), Color(0.72, 0.72, 0.82))
 
 
 func _create_moving_target(target_name: String, location: Vector3, dimensions: Vector3, tint: Color) -> AnimatableBody3D:
@@ -486,9 +490,9 @@ func _update_challenge_progress() -> void:
 	if _progress_label == null:
 		return
 	if _challenge_index >= TOTAL_STAGES:
-		_progress_label.text = "PROGRESSION  /  9 SUR 9  •  MODE LIBRE"
+		_progress_label.text = "PROGRESSION  /  10 SUR 10  •  MODE LIBRE"
 	else:
-		_progress_label.text = "PROGRESSION  /  %d SUR 9" % _challenge_index
+		_progress_label.text = "PROGRESSION  /  %d SUR 10" % _challenge_index
 
 func _on_status_changed(message: String) -> void:
 	_status_label.text = message
@@ -518,7 +522,7 @@ func _on_target_changed(_target_name: String, prompt: String, is_valid: bool) ->
 
 func _get_stage_instruction() -> String:
 	if _challenge_index >= TOTAL_STAGES:
-		return "LABORATOIRE TERMINÉ — mode expérimentation libre actif."
+		return "LABORATOIRE TERMINÉ — sortie ouverte. Mode expérimentation libre actif."
 	if TRANSFER_STAGES.has(_challenge_index):
 		return str(TRANSFER_STAGES[_challenge_index]["instruction"])
 	return str(STAGE_INSTRUCTIONS.get(_challenge_index, "Continue les essais du laboratoire."))
@@ -543,6 +547,21 @@ func _on_transfer_completed(source: Node, target: Node, property_label: String) 
 func _on_mechanism_activated(mechanism_name: String, feedback: String) -> void:
 	_status_label.text = feedback
 	_play_feedback_sound("success")
+	if _challenge_index == 9:
+		if not _final_sequence.has(mechanism_name):
+			_final_sequence[mechanism_name] = true
+			_status_label.text = "ÉPREUVE FINALE  /  %d SUR 3 mécanismes réactivés." % _final_sequence.size()
+		if _final_sequence.size() >= 3:
+			_challenge_index += 1
+			_objective_label.text = _get_stage_instruction()
+			_update_challenge_progress()
+			_update_mechanism_availability()
+			if is_instance_valid(_final_gate):
+				var gate_tween := create_tween()
+				gate_tween.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+				gate_tween.tween_property(_final_gate, "position", Vector3(0.0, 7.5, -9.5), 0.65)
+			_status_label.text = "ÉPREUVE FINALE VALIDÉE — sortie ouverte."
+		return
 	var expected := ""
 	match _challenge_index:
 		4: expected = "PressurePlate"
@@ -555,10 +574,26 @@ func _on_mechanism_activated(mechanism_name: String, feedback: String) -> void:
 	_objective_label.text = _get_stage_instruction()
 	_update_challenge_progress()
 	_update_mechanism_availability()
-	if _challenge_index >= TOTAL_STAGES:
-		_status_label.text = "SÉQUENCE VALIDÉE — les trois mécanismes ont répondu aux propriétés physiques."
+	if _challenge_index == 9:
+		_start_final_challenge()
+	elif _challenge_index >= TOTAL_STAGES:
+		_status_label.text = "ÉPREUVE FINALE VALIDÉE — sortie ouverte. Mode expérimentation libre."
 	else:
 		_status_label.text = "Mécanisme validé : %s. Continue." % mechanism_name
+
+
+func _start_final_challenge() -> void:
+	_completed_mechanisms.clear()
+	_final_sequence.clear()
+	for mechanism in _mechanisms:
+		if is_instance_valid(mechanism):
+			mechanism.call("reset_mechanism")
+			mechanism.call("set_enabled", true)
+	if is_instance_valid(_final_gate):
+		_final_gate.position = Vector3(0.0, 2.5, -9.5)
+	_objective_label.text = _get_stage_instruction()
+	_update_challenge_progress()
+	_status_label.text = "Épreuve finale : les trois propriétés doivent de nouveau déclencher leur mécanisme."
 
 
 func _update_mechanism_availability() -> void:
@@ -588,6 +623,9 @@ func _reset_scene() -> void:
 		if is_instance_valid(mechanism):
 			mechanism.call("reset_mechanism")
 	_completed_mechanisms.clear()
+	_final_sequence.clear()
+	if is_instance_valid(_final_gate):
+		_final_gate.position = Vector3(0.0, 2.5, -9.5)
 
 	for entry in _initial_objects:
 		var body: RigidBody3D = entry["node"]
