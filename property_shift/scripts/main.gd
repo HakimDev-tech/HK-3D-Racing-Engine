@@ -332,7 +332,16 @@ func _on_status_changed(message: String) -> void:
 
 
 func _on_property_changed(property_label: String) -> void:
-	_property_label.text = "ÉNERGIE  /  " + property_label
+	if property_label == "AUCUNE":
+		_property_label.text = "CAPACITÉ TRANSPORTÉE  /  AUCUNE"
+		_property_label.add_theme_color_override("font_color", Color(0.65, 0.85, 1.0))
+		return
+	_property_label.text = "CAPACITÉ ACQUISE  /  " + property_label
+	var property_color := Color(1.0, 0.65, 0.28)
+	match property_label:
+		"ADHÉRENCE": property_color = Color(0.3, 1.0, 0.62)
+		"POIDS": property_color = Color(0.76, 0.58, 1.0)
+	_property_label.add_theme_color_override("font_color", property_color)
 
 
 func _on_target_changed(_target_name: String, prompt: String, is_valid: bool) -> void:
