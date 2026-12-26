@@ -47,7 +47,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if not _is_enabled or _is_active:
+	if not _is_enabled:
 		return
 	if mode == Mode.PRESSURE:
 		var pressed := false
@@ -60,6 +60,8 @@ func _physics_process(delta: float) -> void:
 			_activate("PRESSION VALIDÉE : masse suffisante.")
 		elif _is_active and timed_duration <= 0.0:
 			_deactivate()
+		return
+	if _is_active:
 		return
 	if mode == Mode.BOUNCE:
 		for id in _occupants.keys():
