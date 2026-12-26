@@ -111,3 +111,13 @@ La revue statique vérifie les références de scripts, les noms d'étapes, les 
 - La perte de focus libère le curseur ; le retour au focus le recapture uniquement si la simulation n'est pas en pause.
 - Le chargement prévalide le format, le nombre et l'identité des objets, les propriétés, les mécanismes, les cibles mobiles et les vecteurs finis avant toute restauration.
 - Une sauvegarde invalide est rejetée sans réinitialiser ni modifier l'état courant.
+
+
+## Fiabilité de sauvegarde — consolidation P4
+
+- Les données sont écrites dans `user://property_shift_save.json.tmp` avant toute promotion vers le fichier principal.
+- L'écriture est contrôlée, le fichier temporaire est promu, puis le résultat est relu et validé avant d'annoncer le succès.
+- La précédente sauvegarde principale valide est conservée dans `user://property_shift_save.json.bak`.
+- Si la sauvegarde principale est absente ou invalide, le chargement tente la copie de secours sans réinitialiser la scène avant validation complète.
+- Le bouton Continuer n'est activé que si au moins une sauvegarde principale ou de secours passe la validation du format.
+- Une sauvegarde principale invalide n'écrase pas une copie de secours valide lors d'une nouvelle écriture.
