@@ -1,4 +1,4 @@
-# Property Shift — périmètre gameplay P1
+# Property Shift — périmètre technique et fonctionnel livré
 
 ## Objectif
 
