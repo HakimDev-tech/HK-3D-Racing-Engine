@@ -1,13 +1,15 @@
 # Property Shift
 
-Prototype de jeu de puzzle physique 3D construit avec Godot 4 et GDScript.
+Jeu solo de puzzle physique 3D construit avec Godot 4.x Standard et GDScript. Le laboratoire utilise des objets à propriétés transférables et des mécanismes qui réagissent à leur comportement physique.
 
 ## Ouvrir le projet
 
-1. Ouvrir Godot.
-2. Importer le projet en sélectionnant le dossier `property_shift`.
-3. Vérifier que le renderer est **Compatibility** dans Project Settings > Rendering > Renderer.
-4. Lancer le projet avec F5.
+1. Ouvrir Godot 4.x.
+2. Importer le dossier `property_shift`.
+3. Conserver le renderer **Compatibility**.
+4. Lancer la scène principale avec F5.
+
+Aucun asset ou service externe n'est requis.
 
 ## Commandes
 
@@ -17,28 +19,49 @@ Prototype de jeu de puzzle physique 3D construit avec Godot 4 et GDScript.
 | Caméra | Souris |
 | Saut | Espace |
 | Absorber / transférer | X |
-| Décharger la propriété transportée | Z |
-| Réinitialiser | R |
+| Décharger la propriété | Z |
+| Réinitialiser le laboratoire | R |
 | Libérer / reprendre la souris | Échap |
 
-La caméra est indépendante de l'orientation du personnage. Le réticule au centre de l'écran indique la direction du rayon. Un objet expérimental ciblé est surligné ; le HUD indique son nom, sa propriété et l'action disponible. Le rayon s'arrête sur le premier collider rencontré et signale les obstacles.
+La caméra reste indépendante de l'orientation du personnage. Le joueur peut pousser les objets expérimentaux en marchant contre eux ; la masse influence leur accélération.
 
-## Défis guidés
+## Propriétés physiques
 
-1. Transférer REBON de BounceCube vers TargetCube.
-2. Transférer ADHÉRENCE de GripCube vers BounceCube.
-3. Transférer POIDS de HeavyCube vers GripCube.
+- **REBON** : restitution élevée, rebond exploitable sur les pads.
+- **ADHÉRENCE** : friction élevée et amortissement renforcé pour stabiliser un objet.
+- **POIDS** : masse augmentée, nécessaire pour activer les plaques de pression.
+- **NEUTRE** : paramètres physiques de base.
 
-Après les trois défis, le laboratoire reste ouvert pour l'expérimentation libre. R restaure les objets, leurs vitesses et propriétés, l'appareil, la cible et la progression.
+Une seule propriété peut être transportée. X absorbe ou transfère selon l'état du noyau ; Z décharge le noyau. Un transfert remplace la propriété de la cible.
+
+## Progression guidée
+
+La progression contient neuf étapes : trois transferts d'introduction, un transfert de poids suivi d'une plaque de pression, un transfert de rebond suivi d'un déclencheur de pad, puis un transfert d'adhérence suivi d'une zone de stabilisation. La réussite des mécanismes dépend de la propriété portée et des conditions physiques observées, pas seulement de la position du joueur.
+
+Les mécanismes sont réutilisables et comprennent :
+- plaque de pression avec seuil de masse ;
+- porte animée par la plaque ;
+- déclencheur de rebond avec impulsion et plateforme temporisée ;
+- zone de stabilité qui exige un objet adhérent suffisamment lent ;
+- porte associée à la zone de stabilité.
+
+Après les neuf étapes, les mécanismes restent accessibles pour l'expérimentation libre. R restaure les objets, leurs propriétés, leurs vitesses, les mécanismes, les animations suivies, l'appareil, le joueur et la progression.
+
+## Feedback et audio
+
+Le HUD affiche l'objectif, la progression, la propriété portée, la cible et les messages d'interaction. Des sons courts sont synthétisés au démarrage à partir de données PCM : aucun fichier audio externe n'est requis.
 
 ## Structure
 
 - `scenes/main.tscn` : scène principale.
-- `scripts/main.gd` : salle, HUD, défis et reset.
-- `scripts/player_controller.gd` : déplacement, caméra et contrôles.
-- `scripts/physics_object.gd` : objets, propriétés et feedback visuel.
-- `scripts/property_device.gd` : ciblage, rayon et transfert.
+- `scripts/main.gd` : construction du laboratoire, HUD, progression et audio procédural.
+- `scripts/player_controller.gd` : déplacement, caméra, interaction physique avec les objets.
+- `scripts/physics_object.gd` : propriétés physiques, apparence et reset déterministe.
+- `scripts/property_device.gd` : ciblage, absorption, transfert, décharge et feedbacks.
+- `scripts/gameplay_mechanism.gd` : plaques, déclencheurs, zones de stabilité, portes et plateformes.
 
-## Notes techniques
+## Contraintes et validation
 
-La salle et les objets sont construits par code : aucun asset externe n'est requis. Le renderer Compatibility, les matériaux PBR simples, les matériaux émissifs et le glow modéré visent le matériel ancien. Le renderer Compatibility ne fournit pas l’ensemble des effets screen-space des rendus Forward+/Mobile : SSAO/SSIL/SSR ne sont donc pas promis ici. Les ombres dynamiques sont volontairement limitées pour préserver les performances sur Intel HD Graphics 4400. Aucun FPS ni résultat visuel ne peut être garanti sans exécution et mesure sur la machine cible. Les propriétés sont appliquées via PhysicsMaterial et les paramètres de masse/amortissement des RigidBody3D. Les transferts valident la cible au moment de l'action, refusent les objets neutres à l'absorption, la source d'origine et les obstacles. Les performances et le comportement doivent encore être validés sur le PC cible ; aucun objectif de FPS n'est considéré comme atteint avant mesure.
+Le renderer Compatibility est conservé pour le matériel modeste visé. Les matériaux PBR restent simples et les effets sont légers. Le projet n'utilise pas SSAO/SSIL/SSR ni de dépendances externes. Les performances ne sont pas considérées comme validées avant mesure sur la machine cible.
+
+La livraison a fait l'objet d'une revue statique des scripts et de la cohérence des références GitHub. Aucun exécutable Godot n'est disponible dans l'environnement d'édition de cette session : le lancement headless, la compilation GDScript par le moteur, les tests de collision en runtime et la mesure FPS n'ont donc pas été exécutés ici. Ils ne sont pas présentés comme validés.
