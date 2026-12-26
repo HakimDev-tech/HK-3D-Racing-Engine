@@ -15,20 +15,20 @@ Ce document sépare les contrôles statiques accessibles depuis le dépôt des e
 
 | Contrôle | Résultat |
 |---|---|
-| Branche et HEAD | HEAD P5 confirmé avant P6 ; HEAD P6 contrôlé après publication sur `rebuild/property-shift` |
-| Périmètre du diff P6 | À vérifier après publication ; tous les chemins modifiés doivent rester sous `property_shift/` |
+| Branche et HEAD | HEAD P5 confirmé avant P6 ; HEAD P6 vérifié sur `rebuild/property-shift` |
+| Périmètre du diff P6 | Sept fichiers modifiés ; tous sous `property_shift/`, aucun fichier extérieur |
 | Arborescence du projet | Scène, configuration, six scripts, README et documents présents |
 | Scène principale | `scenes/main.tscn` référence `scripts/main.gd` |
 | Préchargements de scripts | Les scripts gameplay référencés existent dans le dossier du projet |
 | Configuration | Main scene, Compatibility et 1280 × 720 présents |
 | Progression et propriétés | Dix étapes, trois propriétés et trois modes de mécanismes présents dans le code |
 | Caméra et focus | Pivot caméra indépendant, rotation souris et notifications de focus présentes |
-| Duplication de fonctions | Aucune fonction dupliquée détectée lors de la revue P5 ; revue P6 à consigner après inspection |
-| Délimiteurs source | Équilibre des parenthèses, crochets et accolades vérifié dans `main.gd` |
-| Sauvegarde | Fichier temporaire, vérification après écriture, sauvegarde .bak, récupération et instantané facultatif des mécanismes présents statiquement |
-| Navigation des menus | Cas Échap depuis Paramètres en pause corrigé par inspection statique ; test interactif non exécuté |
-| Restauration des mécanismes | État actif persisté et positions canoniques restaurées par inspection statique ; test runtime non exécuté |
-| CI GitHub | À contrôler sur le commit P6 ; absence de run/statut ne constitue pas un test réussi |
+| Duplication de fonctions | Aucune fonction dupliquée dans les six scripts inspectés en P6 |
+| Délimiteurs source | Parenthèses, crochets et accolades équilibrés dans les six scripts inspectés en P6 |
+| Sauvegarde | Transaction .tmp/.bak conservée ; validation P6 des identités, clés complètes, valeurs finies et bornes inspectée statiquement |
+| Navigation des menus | Échap depuis Paramètres revient au contexte titre ou Pause selon l'origine ; test interactif non exécuté |
+| Restauration des mécanismes | État actif persisté et positions canoniques conservés ; désactivation GRIP_ZONE sur perte de stabilité inspectée ; runtime non exécuté |
+| CI GitHub | Contrôlé sur le HEAD P6 : runs et statuts disponibles consignés dans le rapport de livraison |
 
 Ces contrôles ne constituent ni une compilation GDScript, ni un import Godot, ni un test de jeu.
 
