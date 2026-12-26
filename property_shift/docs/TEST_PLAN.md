@@ -118,3 +118,23 @@ Le périmètre P5 est clos côté implémentation. Les scénarios non exécutés
 - **CI :** seuls les runs et statuts réellement retournés par GitHub peuvent être consignés ; aucun statut absent n’est considéré comme une réussite.
 
 P6 est clôturée côté implémentation et publication après vérification du commit distant. Les validations moteur, gameplay, export et performances restent des preuves runtime non exécutées, sans constituer une phase de développement supplémentaire.
+
+
+## Contrôle P7 — cohérence logique des sauvegardes
+
+| ID | Scénario | Préconditions | Procédure | Résultat attendu | Statut |
+|---|---|---|---|---|---|
+| G-28 | Progression et historique des mécanismes incohérents | Disposer d'une sauvegarde JSON v2 de test et d'une copie valide de secours | Modifier une copie de test pour combiner un index d'étape avec des mécanismes terminés incompatibles, une séquence finale hors étape 10, ou un mécanisme actif alors qu'il est désactivé par la progression ; tenter Continuer | Le payload incohérent est rejeté avant toute mutation de la scène ; une sauvegarde de secours valide reste chargeable | Non exécuté en runtime ; invariants inspectés statiquement |
+
+## Résultats P7 — audit et correction
+
+- **Audit statique :** six scripts GDScript (`main.gd`, `player_controller.gd`, `property_device.gd`, `physics_object.gd`, `gameplay_mechanism.gd`, `menu_input.gd`), `scenes/main.tscn`, `project.godot`, README, roadmap et scope inspectés.
+- **Défaut confirmé :** absence de validation croisée entre l'index de progression et les ensembles `completed_mechanisms` / `final_sequence`, ainsi qu'entre les mécanismes actifs et leur disponibilité selon la progression.
+- **Correction :** validation de ces invariants dans `_is_valid_save_payload()`. Le cas transitoire valide de l'activation du troisième mécanisme à l'étape finale est accepté ; le format v2 et la compatibilité des anciennes sauvegardes sont conservés.
+- **Contrôles statiques :** références de scripts, scène principale, configuration Compatibility/1280×720, mappings, états des mécanismes et chemins de persistance inspectés.
+- **Import/compilation Godot :** non exécutés dans l'environnement de cette intervention, qui ne dispose pas du moteur Godot accessible.
+- **Runtime et tests fonctionnels G-01 à G-28 :** non exécutés ici.
+- **Performance / matériel cible :** aucun FPS, temps de frame ou usage mémoire mesuré ; l'objectif 30 FPS reste à mesurer sur le PC Intel HD Graphics 4400.
+- **CI :** aucun workflow run ni statut de commit ne sera considéré comme réussi en l'absence de résultat GitHub.
+
+P7 est clôturée côté implémentation et publication. Les essais non exécutés restent des validations externes, pas des tâches d'implémentation P7 ouvertes.
