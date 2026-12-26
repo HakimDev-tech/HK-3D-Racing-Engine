@@ -548,7 +548,7 @@ func _reset_scene() -> void:
 		body.global_rotation = Vector3.ZERO
 		body.linear_velocity = Vector3.ZERO
 		body.angular_velocity = Vector3.ZERO
-		body.call("set_property", entry["property"])
+		body.call("reset_object", entry["property"])
 		body.freeze = false
 		body.sleeping = false
 
