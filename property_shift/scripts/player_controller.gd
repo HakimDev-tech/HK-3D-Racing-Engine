@@ -6,6 +6,7 @@ signal reset_requested
 @export var acceleration: float = 22.0
 @export var jump_velocity: float = 5.2
 @export var mouse_sensitivity: float = 0.0024
+@export var object_push_strength: float = 5.0
 
 @onready var _camera_pivot: Node3D = $CameraPivot
 @onready var _camera: Camera3D = $CameraPivot/SpringArm3D/Camera3D
@@ -44,6 +45,7 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, 0.0, acceleration * delta)
 
 	move_and_slide()
+	_push_experimental_objects(delta)
 	_camera_pivot.global_position = global_position + Vector3(0.0, 1.45, 0.0)
 
 	# Keyboard-only interaction: X absorbs/transfers, Z discards the carried property.
@@ -51,6 +53,24 @@ func _physics_process(delta: float) -> void:
 		_device.call("interact", _camera, self)
 	if Input.is_action_just_pressed("cancel_transfer"):
 		_device.call("cancel_transfer")
+
+
+func _push_experimental_objects(delta: float) -> void:
+	for index in range(get_slide_collision_count()):
+		var collision := get_slide_collision(index)
+		var body := collision.get_collider() as RigidBody3D
+		if not is_instance_valid(body) or not body.is_in_group("shiftable"):
+			continue
+		var push_direction := -collision.get_normal()
+		push_direction.y = 0.0
+		if push_direction.length_squared() < 0.01:
+			continue
+		push_direction = push_direction.normalized()
+		var movement_speed := Vector2(velocity.x, velocity.z).length()
+		if movement_speed < 0.25:
+			continue
+		var impulse_strength := object_push_strength * delta * minf(movement_speed, move_speed)
+		body.apply_central_impulse(push_direction * impulse_strength)
 
 
 func _unhandled_input(event: InputEvent) -> void:
