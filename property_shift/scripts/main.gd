@@ -627,7 +627,7 @@ func _update_mechanism_availability() -> void:
 	for mechanism in _mechanisms:
 		if not is_instance_valid(mechanism):
 			continue
-		var enabled := _challenge_index >= TOTAL_STAGES or mechanism.name == expected or _completed_mechanisms.has(mechanism.name)
+		var enabled := _challenge_index >= 9 or mechanism.name == expected or _completed_mechanisms.has(mechanism.name)
 		mechanism.call("set_enabled", enabled)
 
 
