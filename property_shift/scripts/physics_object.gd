@@ -112,7 +112,7 @@ func set_property(next_property: int) -> void:
 			material.bounce = 0.92
 			material.friction = 0.45
 		ShiftProperty.GRIP:
-			material.friction = 1.5
+			material.friction = 1.0
 			linear_damp = 1.8
 			angular_damp = 2.2
 		ShiftProperty.HEAVY:
