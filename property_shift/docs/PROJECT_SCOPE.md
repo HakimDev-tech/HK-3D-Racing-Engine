@@ -149,3 +149,10 @@ P6 conserve les fonctionnalités et les contrôles existants. Les corrections so
 Aucune nouvelle propriété, étape, commande, dépendance ou fonctionnalité hors scope n’est introduite. Le schéma v2 reste inchangé ; le champ active_mechanisms reste facultatif pour les anciennes sauvegardes.
 
 La clôture P6 est une clôture d’implémentation et de publication, pas une certification runtime. L’import/compilation Godot, les interactions physiques en jeu, les tests de sauvegarde sur disque, l’export Windows et les performances sur Intel HD Graphics 4400 ne sont pas validés tant qu’ils n’ont pas été exécutés sur la machine concernée.
+
+
+## Clôture P7
+
+P7 est la dernière phase d'implémentation du périmètre actuel. Elle conserve les dix étapes, les trois propriétés, les trois mécanismes, les contrôles de référence, le renderer Compatibility et le format de sauvegarde v2. La validation des sauvegardes a été complétée par des invariants croisés entre progression, historique des mécanismes et séquence finale. Le champ facultatif `active_mechanisms` et les anciennes sauvegardes v2 restent pris en charge.
+
+Aucune nouvelle dépendance, propriété, étape ou mécanique n'a été introduite. La revue statique et la publication sont consignées dans `docs/TEST_PLAN.md`. Les validations Godot/runtime, export et performance restent non exécutées dans l'environnement de cette intervention ; elles ne sont pas présentées comme des défauts d'implémentation ni comme des tests réussis.
