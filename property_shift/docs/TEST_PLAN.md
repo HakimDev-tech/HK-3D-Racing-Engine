@@ -1,4 +1,4 @@
-# Property Shift — plan de validation P4
+# Property Shift — plan de validation final P5
 
 Ce document sépare les contrôles statiques accessibles depuis le dépôt des essais qui nécessitent le moteur Godot ou la machine Windows cible. Une fonctionnalité présente dans le code n'est pas considérée comme validée en runtime.
 
@@ -15,7 +15,7 @@ Ce document sépare les contrôles statiques accessibles depuis le dépôt des e
 
 | Contrôle | Résultat |
 |---|---|
-| Branche et HEAD | Branche `rebuild/property-shift` inspectée ; HEAD de livraison à relever dans GitHub |
+| Branche et HEAD | Branche `rebuild/property-shift` inspectée ; HEAD P4 confirmé avant P5, HEAD final à vérifier après publication |
 | Périmètre du diff P4 | Les changements sont limités à `property_shift/` |
 | Arborescence du projet | Scène, configuration, six scripts, README et documents présents |
 | Scène principale | `scenes/main.tscn` référence `scripts/main.gd` |
@@ -25,8 +25,8 @@ Ce document sépare les contrôles statiques accessibles depuis le dépôt des e
 | Caméra et focus | Pivot caméra indépendant, rotation souris et notifications de focus présentes |
 | Duplication de fonctions | Aucune fonction dupliquée détectée dans `main.gd` |
 | Délimiteurs source | Équilibre des parenthèses, crochets et accolades vérifié dans `main.gd` |
-| Sauvegarde | Fichier temporaire, vérification après écriture, sauvegarde .bak et récupération statiquement présents |
-| CI GitHub | Aucun workflow run ni statut de vérification associé au commit de livraison |
+| Sauvegarde | Fichier temporaire, vérification après écriture, sauvegarde .bak, récupération et instantané facultatif des mécanismes présents statiquement |
+| Navigation des menus | Cas Échap depuis Paramètres en pause corrigé par inspection statique ; test interactif non exécuté |\n| Restauration des mécanismes | État actif persisté et positions canoniques restaurées par inspection statique ; test runtime non exécuté |\n| CI GitHub | À vérifier sur le commit P5 ; absence de run/statut ne constitue pas un test réussi |
 
 Ces contrôles ne constituent ni une compilation GDScript, ni un import Godot, ni un test de jeu.
 
@@ -78,3 +78,22 @@ Depuis Git Bash, avec le chemin Godot installé localement :
 ```
 
 Consigner les erreurs et avertissements du moteur. Un import headless réussi ne remplace pas les tests gameplay, caméra ou performance.
+
+
+## Contrôles P5 ajoutés
+
+| ID | Scénario | Résultat attendu | Statut de cette session |
+|---|---|---|---|
+| G-20 | Ouvrir Paramètres depuis Pause puis presser Échap | Retour au menu Pause ; la simulation reste suspendue | Non exécuté en runtime ; chemin de code inspecté |
+| G-21 | Sauvegarder pendant l'animation d'un mécanisme puis continuer | La cible retrouve son endpoint actif/inactif canonique et l'état actif est cohérent | Non exécuté en runtime ; sérialisation/restauration inspectée |
+| G-22 | Charger une ancienne sauvegarde version 2 sans active_mechanisms | Chargement accepté sans migration destructive | Non exécuté en runtime ; compatibilité facultative inspectée |
+| G-23 | Charger un champ active_mechanisms malformé | Sauvegarde rejetée avant toute restauration de scène | Non exécuté en runtime ; validation de type inspectée |
+
+## Résultats de la consolidation P5
+
+- **Implémenté :** retour Échap vers Pause depuis Paramètres en pause ; sérialisation facultative de l'état actif des mécanismes ; restauration sur positions canoniques.
+- **Vérifié statiquement :** ancres de code, compatibilité avec l'absence du nouveau champ, contrôle du type dictionnaire et des noms/valeurs booléennes des mécanismes.
+- **Non exécuté :** import et analyse GDScript par Godot, tests interactifs G-01 à G-23, essais physiques, export Windows et mesures de FPS/mémoire.
+- **CI :** aucun résultat ne doit être interprété comme réussi si GitHub ne fournit aucun workflow run ou statut pour le commit concerné.
+
+Le périmètre P5 est clos côté implémentation. Les scénarios non exécutés sont des preuves de validation matérielle à recueillir, pas des fonctionnalités supplémentaires à développer. Aucune phase P6 n'est prévue.
