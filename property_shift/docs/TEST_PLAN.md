@@ -26,7 +26,9 @@ Ce document sépare les contrôles statiques accessibles depuis le dépôt des e
 | Duplication de fonctions | Aucune fonction dupliquée détectée dans `main.gd` |
 | Délimiteurs source | Équilibre des parenthèses, crochets et accolades vérifié dans `main.gd` |
 | Sauvegarde | Fichier temporaire, vérification après écriture, sauvegarde .bak, récupération et instantané facultatif des mécanismes présents statiquement |
-| Navigation des menus | Cas Échap depuis Paramètres en pause corrigé par inspection statique ; test interactif non exécuté |\n| Restauration des mécanismes | État actif persisté et positions canoniques restaurées par inspection statique ; test runtime non exécuté |\n| CI GitHub | À vérifier sur le commit P5 ; absence de run/statut ne constitue pas un test réussi |
+| Navigation des menus | Cas Échap depuis Paramètres en pause corrigé par inspection statique ; test interactif non exécuté |
+| Restauration des mécanismes | État actif persisté et positions canoniques restaurées par inspection statique ; test runtime non exécuté |
+| CI GitHub | À vérifier sur le commit P5 ; absence de run/statut ne constitue pas un test réussi |
 
 Ces contrôles ne constituent ni une compilation GDScript, ni un import Godot, ni un test de jeu.
 
