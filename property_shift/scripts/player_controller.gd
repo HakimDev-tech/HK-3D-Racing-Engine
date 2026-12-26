@@ -1,11 +1,13 @@
 extends CharacterBody3D
 
 signal reset_requested
+signal pause_requested
 
 @export var move_speed: float = 5.5
 @export var acceleration: float = 22.0
 @export var jump_velocity: float = 5.2
 @export var mouse_sensitivity: float = 0.0024
+@export var invert_mouse_y: bool = false
 @export var object_push_strength: float = 5.0
 
 @onready var _camera_pivot: Node3D = $CameraPivot
@@ -76,7 +78,7 @@ func _push_experimental_objects(delta: float, intended_speed: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_camera_pivot.rotation.y -= event.relative.x * mouse_sensitivity
-		_camera_pivot.rotation.x -= event.relative.y * mouse_sensitivity
+		_camera_pivot.rotation.x += event.relative.y * mouse_sensitivity * (1.0 if invert_mouse_y else -1.0)
 		_camera_pivot.rotation.x = clampf(_camera_pivot.rotation.x, deg_to_rad(-55.0), deg_to_rad(18.0))
 		return
 
@@ -87,7 +89,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE:
-			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
+			if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+				pause_requested.emit()
 			get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_R:
 			reset_requested.emit()
