@@ -51,6 +51,10 @@ Après les dix étapes, les mécanismes restent accessibles pour l'expérimentat
 
 Le HUD affiche l'objectif, la progression, la propriété portée, la cible et les messages d'interaction. Des sons courts sont synthétisés au démarrage à partir de données PCM : aucun fichier audio externe n'est requis.
 
+## Validation
+
+Le plan de vérification distingue les contrôles statiques des essais Godot, gameplay, caméra et performances à réaliser sur la machine cible : [docs/TEST_PLAN.md](docs/TEST_PLAN.md). Les tests moteur et les mesures FPS ne sont pas déclarés réussis sans exécution réelle.
+
 ## Structure
 
 - `scenes/main.tscn` : scène principale.
