@@ -9,6 +9,7 @@ var _device: Node3D
 var _status_label: Label
 var _property_label: Label
 var _objective_label: Label
+var _target_label: Label
 var _initial_objects: Array[Dictionary] = []
 var _player_start_position := Vector3(0.0, 0.12, 6.0)
 
@@ -25,9 +26,10 @@ func _ready() -> void:
 	_device.connect("status_changed", Callable(self, "_on_status_changed"))
 	_device.connect("property_changed", Callable(self, "_on_property_changed"))
 	_device.connect("transfer_completed", Callable(self, "_on_transfer_completed"))
+	_device.connect("target_changed", Callable(self, "_on_target_changed"))
 	_player.connect("reset_requested", Callable(self, "_reset_scene"))
 
-	_status_label.text = "Absorbe une propriété, puis transfère-la vers un autre cube."
+	_status_label.text = "Place le réticule sur un cube lumineux."
 	print("Property Shift prototype initialized. Renderer: Compatibility.")
 
 
@@ -225,14 +227,24 @@ func _build_hud() -> void:
 
 	var crosshair := Label.new()
 	crosshair.text = "+"
-	crosshair.add_theme_font_size_override("font_size", 26)
+	crosshair.add_theme_font_size_override("font_size", 30)
 	crosshair.add_theme_color_override("font_color", Color(0.88, 0.96, 1.0))
 	crosshair.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	crosshair.position = Vector2(-7.0, -17.0)
+	crosshair.position = Vector2(-7.0, -22.0)
 	layer.add_child(crosshair)
 
+	_target_label = Label.new()
+	_target_label.text = "Place le réticule sur un cube."
+	_target_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_target_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_target_label.position = Vector2(-230.0, 24.0)
+	_target_label.size = Vector2(460.0, 30.0)
+	_target_label.add_theme_font_size_override("font_size", 15)
+	_target_label.add_theme_color_override("font_color", Color(0.55, 0.9, 1.0))
+	layer.add_child(_target_label)
+
 	var controls := Label.new()
-	controls.text = "ZQSD / WASD : déplacer   •   ESPACE : sauter   •   CLIC G : absorber / transférer   •   CLIC D : décharger   •   R : reset   •   ÉCHAP : souris"
+	controls.text = "ZQSD : déplacer   •   SOURIS : regarder   •   ESPACE : sauter   •   CLIC G : absorber / transférer   •   CLIC D : décharger   •   R : reset   •   ÉCHAP : souris"
 	controls.position = Vector2(18.0, 680.0)
 	controls.size = Vector2(1240.0, 28.0)
 	controls.add_theme_font_size_override("font_size", 12)
@@ -246,6 +258,11 @@ func _on_status_changed(message: String) -> void:
 
 func _on_property_changed(property_label: String) -> void:
 	_property_label.text = "ÉNERGIE  /  " + property_label
+
+
+func _on_target_changed(_target_name: String, prompt: String, is_valid: bool) -> void:
+	_target_label.text = prompt
+	_target_label.add_theme_color_override("font_color", Color(0.45, 1.0, 0.68) if is_valid else Color(0.8, 0.86, 0.94))
 
 
 func _on_transfer_completed(target: Node, property_label: String) -> void:
