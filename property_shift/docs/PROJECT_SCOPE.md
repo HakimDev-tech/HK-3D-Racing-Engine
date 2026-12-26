@@ -81,7 +81,8 @@ La revue statique vérifie les références de scripts, les noms d'étapes, les 
 - Menu pause accessible avec Échap ; la simulation est réellement suspendue pendant l’affichage.
 - Paramètres persistants : volume général, sensibilité souris et inversion verticale.
 - Sauvegarde locale versionnée dans `user://property_shift_save.json` : progression, propriétés, transformations et vitesses des objets, état de séquence finale et positions des cibles mobiles.
-- Les préférences sont stockées dans `user://property_shift_settings.cfg`.\n- `scripts/menu_input.gd` assure la gestion de la touche Échap même lorsque le SceneTree est en pause.
+- Les préférences sont stockées dans `user://property_shift_settings.cfg`.
+- `scripts/menu_input.gd` assure la gestion de la touche Échap même lorsque le SceneTree est en pause.
 - La sauvegarde est refusée lorsque le noyau transporte une propriété : cela évite de perdre la référence à l’objet source neutralisé et de restaurer un état incohérent.
 - La sauvegarde est actualisée après chaque étape validée et peut être déclenchée depuis le menu pause.
 - Le format de sauvegarde est versionné ; une version inconnue ou un fichier invalide n'est pas chargé.
