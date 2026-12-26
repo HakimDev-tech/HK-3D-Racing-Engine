@@ -74,7 +74,7 @@ L'écran titre donne accès à une nouvelle partie, à la reprise d'une sauvegar
 
 ## Sauvegarde
 
-La progression est enregistrée dans le répertoire utilisateur Godot, pas dans le dépôt. La sauvegarde versionnée conserve l'étape, les propriétés, les positions, rotations et vitesses des objets expérimentaux, ainsi que les positions des mécanismes mobiles. Elle est actualisée après validation d'une étape et peut être déclenchée depuis le menu pause. Par sécurité, elle est différée si le noyau transporte une propriété : le joueur doit d'abord transférer ou décharger cette propriété.
+La progression est enregistrée dans le répertoire utilisateur Godot, pas dans le dépôt. La sauvegarde versionnée conserve l'étape, les propriétés, les positions, rotations et vitesses des objets expérimentaux, ainsi que les positions des mécanismes mobiles. Elle est actualisée après validation d'une étape et peut être déclenchée depuis le menu pause. Par sécurité, elle est différée si le noyau transporte une propriété : le joueur doit d'abord transférer ou décharger cette propriété. Chaque écriture passe d'abord par un fichier temporaire, puis vérifie le fichier publié. La sauvegarde précédente valide est conservée dans `user://property_shift_save.json.bak`. Si le fichier principal est absent ou invalide, le menu Continuer peut restaurer cette copie de secours. Un fichier temporaire interrompu n'est jamais considéré comme une sauvegarde valide.
 
 
 ## Finition P3
@@ -91,3 +91,8 @@ Le menu Paramètres propose trois profils graphiques réellement appliqués :
 La préférence graphique est enregistrée dans le fichier de configuration local. Le curseur est libéré lorsque la fenêtre perd le focus et recapturé au retour si le jeu n'est pas en pause. Les contrôles HUD décoratifs ignorent les événements souris afin de ne pas bloquer la caméra.
 
 Le chargement vérifie désormais la version, la structure, les objets attendus, les propriétés, les noms de mécanismes et les vecteurs numériques finis avant de modifier l'état courant. Une sauvegarde malformée est rejetée plutôt que partiellement restaurée.
+
+
+## Fiabilité des sauvegardes
+
+Le chargement valide le format avant de modifier la scène. Les écritures sont préparées dans un fichier temporaire, promues seulement après contrôle de l'écriture, puis relues et validées. La dernière sauvegarde principale valide est conservée en copie `.bak` ; une copie de secours valide est utilisée si le fichier principal est illisible ou malformé. Les fichiers de sauvegarde restent dans le dossier utilisateur Godot et ne sont pas versionnés dans Git.
