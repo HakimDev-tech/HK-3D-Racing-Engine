@@ -1,37 +1,39 @@
 extends RigidBody3D
 
-enum ShiftProperty {
-	NONE,
-	BOUNCE,
-	GRIP,
-	HEAVY
-}
+enum ShiftProperty { NONE, BOUNCE, GRIP, HEAVY }
+
+const BASE_MASS := 1.0
+const BASE_FRICTION := 0.65
+const BASE_BOUNCE := 0.04
 
 var property_type: int = ShiftProperty.NONE
 var _base_color: Color = Color.WHITE
 var _body_material: StandardMaterial3D
 var _ring_material: StandardMaterial3D
+var _core_material: StandardMaterial3D
 var _ring: MeshInstance3D
-var _is_targeted: bool = false
+var _core: MeshInstance3D
+var _is_targeted := false
+var _feedback_tween: Tween
 
 
 func configure(object_name: String, tint: Color, initial_property: int) -> void:
 	name = object_name
 	_base_color = tint
-	property_type = initial_property
-	mass = 1.0
+	mass = BASE_MASS
 	continuous_cd = true
+	can_sleep = true
 	add_to_group("shiftable")
 
 	var collision := CollisionShape3D.new()
 	var box_shape := BoxShape3D.new()
-	box_shape.size = Vector3(0.9, 0.9, 0.9)
+	box_shape.size = Vector3.ONE * 0.9
 	collision.shape = box_shape
 	add_child(collision)
 
 	var body_mesh := MeshInstance3D.new()
 	var box_mesh := BoxMesh.new()
-	box_mesh.size = Vector3(0.82, 0.82, 0.82)
+	box_mesh.size = Vector3.ONE * 0.82
 	body_mesh.mesh = box_mesh
 	_body_material = StandardMaterial3D.new()
 	_body_material.albedo_color = _base_color
@@ -63,31 +65,27 @@ func configure(object_name: String, tint: Color, initial_property: int) -> void:
 	label.modulate = Color(0.82, 0.91, 1.0)
 	add_child(label)
 
-	# A small luminous core makes each property readable even at a distance.
-	var core := MeshInstance3D.new()
+	_core = MeshInstance3D.new()
 	var core_mesh := SphereMesh.new()
 	core_mesh.radius = 0.105
 	core_mesh.height = 0.21
-	core.mesh = core_mesh
-	core.position = Vector3(0.0, 0.52, 0.0)
-	var core_material := StandardMaterial3D.new()
-	core_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	core_material.emission_enabled = true
-	core_material.emission_energy_multiplier = 1.35
-	core_material.albedo_color = Color(0.55, 0.9, 1.0)
-	core_material.emission = Color(0.55, 0.9, 1.0)
-	core.material_override = core_material
-	add_child(core)
+	_core.mesh = core_mesh
+	_core.position = Vector3(0.0, 0.52, 0.0)
+	_core_material = StandardMaterial3D.new()
+	_core_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_core_material.emission_enabled = true
+	_core_material.emission_energy_multiplier = 1.35
+	_core.material_override = _core_material
+	add_child(_core)
 
 	set_property(initial_property)
 
 
 func _process(_delta: float) -> void:
-	if _is_targeted:
-		var pulse := 1.0 + 0.055 * sin(float(Time.get_ticks_msec()) * 0.008)
-		_ring.scale = Vector3.ONE * pulse
-	else:
-		_ring.scale = Vector3.ONE
+	if not is_instance_valid(_ring):
+		return
+	var pulse := 1.0 + 0.045 * sin(float(Time.get_ticks_msec()) * 0.007) if _is_targeted else 1.0
+	_ring.scale = Vector3.ONE * pulse
 
 
 func set_targeted(value: bool) -> void:
@@ -96,21 +94,24 @@ func set_targeted(value: bool) -> void:
 
 
 func set_property(next_property: int) -> void:
-	property_type = clampi(next_property, ShiftProperty.NONE, ShiftProperty.HEAVY)
+	if next_property < ShiftProperty.NONE or next_property > ShiftProperty.HEAVY:
+		push_warning("Rejected invalid property value on %s." % name)
+		return
 
-	var physics_material := PhysicsMaterial.new()
-	physics_material.friction = 0.65
-	physics_material.bounce = 0.04
-	mass = 1.0
+	property_type = next_property
+	var material := PhysicsMaterial.new()
+	material.friction = BASE_FRICTION
+	material.bounce = BASE_BOUNCE
+	mass = BASE_MASS
 	linear_damp = 0.08
 	angular_damp = 0.12
 
 	match property_type:
 		ShiftProperty.BOUNCE:
-			physics_material.bounce = 0.92
-			physics_material.friction = 0.45
+			material.bounce = 0.92
+			material.friction = 0.45
 		ShiftProperty.GRIP:
-			physics_material.friction = 1.5
+			material.friction = 1.5
 			linear_damp = 1.8
 			angular_damp = 2.2
 		ShiftProperty.HEAVY:
@@ -118,31 +119,38 @@ func set_property(next_property: int) -> void:
 			linear_damp = 0.04
 			angular_damp = 0.08
 
-	physics_material_override = physics_material
+	physics_material_override = material
 	_update_visuals()
+
+
+func play_transfer_feedback() -> void:
+	if not is_inside_tree():
+		return
+	if _feedback_tween and _feedback_tween.is_running():
+		_feedback_tween.kill()
+	scale = Vector3.ONE
+	_feedback_tween = create_tween()
+	_feedback_tween.tween_property(self, "scale", Vector3.ONE * 1.12, 0.09)
+	_feedback_tween.tween_property(self, "scale", Vector3.ONE, 0.14)
 
 
 func get_property_label() -> String:
 	match property_type:
-		ShiftProperty.BOUNCE:
-			return "REBON"
-		ShiftProperty.GRIP:
-			return "ADHÉRENCE"
-		ShiftProperty.HEAVY:
-			return "POIDS"
-		_:
-			return "NEUTRE"
+		ShiftProperty.BOUNCE: return "REBON"
+		ShiftProperty.GRIP: return "ADHÉRENCE"
+		ShiftProperty.HEAVY: return "POIDS"
+		_: return "NEUTRE"
 
 
 func _update_visuals() -> void:
+	if not is_instance_valid(_ring_material) or not is_instance_valid(_body_material):
+		return
+
 	var glow := Color(0.25, 0.75, 1.0)
 	match property_type:
-		ShiftProperty.BOUNCE:
-			glow = Color(1.0, 0.57, 0.16)
-		ShiftProperty.GRIP:
-			glow = Color(0.22, 0.95, 0.58)
-		ShiftProperty.HEAVY:
-			glow = Color(0.72, 0.48, 1.0)
+		ShiftProperty.BOUNCE: glow = Color(1.0, 0.57, 0.16)
+		ShiftProperty.GRIP: glow = Color(0.22, 0.95, 0.58)
+		ShiftProperty.HEAVY: glow = Color(0.72, 0.48, 1.0)
 
 	_ring.visible = property_type != ShiftProperty.NONE or _is_targeted
 	var ring_glow := Color(0.35, 0.9, 1.0) if _is_targeted else glow
@@ -150,3 +158,6 @@ func _update_visuals() -> void:
 	_ring_material.albedo_color = ring_glow
 	_body_material.emission_enabled = property_type != ShiftProperty.NONE or _is_targeted
 	_body_material.emission = (Color(0.25, 0.8, 1.0) if _is_targeted else glow) * (0.42 if _is_targeted else 0.16)
+	_core_material.albedo_color = glow
+	_core_material.emission = glow
+	_core.visible = property_type != ShiftProperty.NONE or _is_targeted
