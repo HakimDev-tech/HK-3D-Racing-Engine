@@ -253,6 +253,8 @@ func _play_discharge_effect(position: Vector3, tint: Color) -> void:
 	get_tree().current_scene.add_child(orb)
 	orb.global_position = position
 	var tween := create_tween().set_parallel(true)
+	_effect_tweens.append(tween)
+	tween.finished.connect(func() -> void: _effect_tweens.erase(tween))
 	tween.tween_property(orb, "global_position", position + Vector3(0.0, 1.15, 0.0), 0.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tween.tween_property(orb, "scale", Vector3.ZERO, 0.5)
 	tween.chain().tween_callback(orb.queue_free)
