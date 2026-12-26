@@ -38,6 +38,14 @@ var _final_gate: AnimatableBody3D
 var _final_gate_tween: Tween
 var _initial_objects: Array[Dictionary] = []
 var _player_start_position := Vector3(0.0, 0.12, 6.0)
+var _frontend_layer: CanvasLayer
+var _frontend_root: Control
+var _menu_mode := ""
+var _game_started := false
+var _settings := {"master_volume": 0.8, "mouse_sensitivity": 0.0024, "invert_mouse_y": false}
+const SETTINGS_PATH := "user://property_shift_settings.cfg"
+const SAVE_PATH := "user://property_shift_save.json"
+const SAVE_VERSION := 1
 
 
 func _ready() -> void:
@@ -57,11 +65,15 @@ func _ready() -> void:
 	_device.connect("transfer_completed", Callable(self, "_on_transfer_completed"))
 	_device.connect("target_changed", Callable(self, "_on_target_changed"))
 	_player.connect("reset_requested", Callable(self, "_reset_scene"))
+	_player.connect("pause_requested", Callable(self, "_show_pause_menu"))
 
 	_objective_label.text = _get_stage_instruction()
 	_update_challenge_progress()
 	_status_label.text = "Vise un cube avec le réticule, puis utilise X."
-	print("Property Shift prototype initialized. Renderer: Compatibility.")
+	_load_settings()
+	_build_frontend()
+	_show_title_menu()
+	print("Property Shift initialized. Renderer: Compatibility.")
 
 
 func _configure_input() -> void:
@@ -443,7 +455,7 @@ func _build_hud() -> void:
 	column.add_child(_objective_label)
 
 	_progress_label = Label.new()
-	_progress_label.text = "PROGRESSION  /  0 SUR 9"
+	_progress_label.text = "PROGRESSION  /  0 SUR 10"
 	_progress_label.add_theme_font_size_override("font_size", 13)
 	_progress_label.add_theme_color_override("font_color", Color(0.45, 0.83, 1.0))
 	column.add_child(_progress_label)
@@ -540,6 +552,7 @@ func _on_transfer_completed(source: Node, target: Node, property_label: String) 
 		_objective_label.text = _get_stage_instruction()
 		_update_challenge_progress()
 		_update_mechanism_availability()
+		_save_game()
 		_status_label.text = "Transfert validé. Exploite maintenant la physique."
 	else:
 		_status_label.text = "Transfert effectué, mais il ne correspond pas à l’objectif actuel."
@@ -577,6 +590,7 @@ func _on_mechanism_activated(mechanism_name: String, feedback: String) -> void:
 	_objective_label.text = _get_stage_instruction()
 	_update_challenge_progress()
 	_update_mechanism_availability()
+	_save_game()
 	if _challenge_index == 9:
 		_start_final_challenge()
 	elif _challenge_index >= TOTAL_STAGES:
@@ -656,3 +670,315 @@ func _reset_scene() -> void:
 	_objective_label.text = _get_stage_instruction()
 	_update_challenge_progress()
 	_status_label.text = "Salle réinitialisée. Reprends le premier défi."
+
+
+
+# -------------------------------------------------------------------
+# Frontend, pause, settings and versioned local progression.
+# -------------------------------------------------------------------
+
+func _build_frontend() -> void:
+	_frontend_layer = CanvasLayer.new()
+	_frontend_layer.name = "FrontendLayer"
+	_frontend_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	_frontend_layer.layer = 20
+	add_child(_frontend_layer)
+	_frontend_root = Control.new()
+	_frontend_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_frontend_root.process_mode = Node.PROCESS_MODE_ALWAYS
+	_frontend_layer.add_child(_frontend_root)
+
+
+func _clear_frontend() -> void:
+	for child in _frontend_root.get_children():
+		child.queue_free()
+
+
+func _show_menu_shell(title_text: String, subtitle: String = "") -> VBoxContainer:
+	_menu_mode = title_text
+	_clear_frontend()
+	var backdrop := ColorRect.new()
+	backdrop.color = Color(0.008, 0.018, 0.035, 0.91)
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_frontend_root.add_child(backdrop)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_frontend_root.add_child(center)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(470.0, 0.0)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.025, 0.055, 0.085, 0.98)
+	style.border_color = Color(0.12, 0.62, 0.82, 0.95)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(12)
+	style.content_margin_left = 30.0
+	style.content_margin_right = 30.0
+	style.content_margin_top = 26.0
+	style.content_margin_bottom = 26.0
+	panel.add_theme_stylebox_override("panel", style)
+	center.add_child(panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 12)
+	panel.add_child(column)
+	var title := Label.new()
+	title.text = title_text.to_upper()
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 27)
+	title.add_theme_color_override("font_color", Color(0.48, 0.86, 1.0))
+	column.add_child(title)
+	if not subtitle.is_empty():
+		var description := Label.new()
+		description.text = subtitle
+		description.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		description.add_theme_font_size_override("font_size", 13)
+		description.add_theme_color_override("font_color", Color(0.72, 0.82, 0.92))
+		column.add_child(description)
+	return column
+
+
+func _add_menu_button(column: VBoxContainer, caption: String, callback: Callable, disabled: bool = false) -> Button:
+	var button := Button.new()
+	button.text = caption
+	button.custom_minimum_size = Vector2(0.0, 46.0)
+	button.disabled = disabled
+	button.focus_mode = Control.FOCUS_ALL
+	button.add_theme_font_size_override("font_size", 16)
+	button.pressed.connect(callback)
+	column.add_child(button)
+	return button
+
+
+func _show_title_menu() -> void:
+	get_tree().paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var column := _show_menu_shell("Property Shift", "LABORATOIRE DE PHYSIQUE  /  Une propriété. Deux objets. De nouvelles possibilités.")
+	_add_menu_button(column, "NOUVELLE PARTIE", Callable(self, "_start_new_game"))
+	_add_menu_button(column, "CONTINUER", Callable(self, "_continue_game"), not FileAccess.file_exists(SAVE_PATH))
+	_add_menu_button(column, "PARAMÈTRES", Callable(self, "_show_settings_menu"))
+	_add_menu_button(column, "QUITTER", Callable(self, "_quit_game"))
+	var footer := Label.new()
+	footer.text = "Flèches : déplacement   •   Souris : caméra\nX : absorber / transférer   •   Z : décharger   •   Échap : pause"
+	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	footer.add_theme_font_size_override("font_size", 11)
+	footer.add_theme_color_override("font_color", Color(0.58, 0.7, 0.82))
+	column.add_child(footer)
+
+
+func _show_pause_menu() -> void:
+	if not _game_started:
+		return
+	get_tree().paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var column := _show_menu_shell("Pause", "La simulation est suspendue.")
+	_add_menu_button(column, "REPRENDRE", Callable(self, "_resume_game"))
+	_add_menu_button(column, "SAUVEGARDER", Callable(self, "_save_game"))
+	_add_menu_button(column, "PARAMÈTRES", Callable(self, "_show_settings_menu"))
+	_add_menu_button(column, "RECOMMENCER", Callable(self, "_confirm_restart"))
+	_add_menu_button(column, "MENU PRINCIPAL", Callable(self, "_show_title_menu"))
+
+
+func _show_settings_menu() -> void:
+	var return_to_pause := _game_started
+	var column := _show_menu_shell("Paramètres", "Les préférences sont enregistrées localement sur cet ordinateur.")
+	var volume_label := Label.new()
+	volume_label.text = "VOLUME GÉNÉRAL  /  %d %%" % roundi(float(_settings["master_volume"]) * 100.0)
+	column.add_child(volume_label)
+	var volume := HSlider.new()
+	volume.min_value = 0.0
+	volume.max_value = 1.0
+	volume.step = 0.01
+	volume.value = float(_settings["master_volume"])
+	volume.value_changed.connect(func(value: float) -> void:
+		_settings["master_volume"] = value
+		volume_label.text = "VOLUME GÉNÉRAL  /  %d %%" % roundi(value * 100.0)
+		_apply_settings()
+		_save_settings()
+	)
+	column.add_child(volume)
+	var sensitivity_label := Label.new()
+	sensitivity_label.text = "SENSIBILITÉ SOURIS  /  %.1f" % (float(_settings["mouse_sensitivity"]) * 1000.0)
+	column.add_child(sensitivity_label)
+	var sensitivity := HSlider.new()
+	sensitivity.min_value = 0.001
+	sensitivity.max_value = 0.005
+	sensitivity.step = 0.0001
+	sensitivity.value = float(_settings["mouse_sensitivity"])
+	sensitivity.value_changed.connect(func(value: float) -> void:
+		_settings["mouse_sensitivity"] = value
+		sensitivity_label.text = "SENSIBILITÉ SOURIS  /  %.1f" % (value * 1000.0)
+		_apply_settings()
+		_save_settings()
+	)
+	column.add_child(sensitivity)
+	var invert := CheckBox.new()
+	invert.text = "Inverser l’axe vertical de la caméra"
+	invert.button_pressed = bool(_settings["invert_mouse_y"])
+	invert.toggled.connect(func(value: bool) -> void:
+		_settings["invert_mouse_y"] = value
+		_apply_settings()
+		_save_settings()
+	)
+	column.add_child(invert)
+	_add_menu_button(column, "RETOUR", Callable(self, "_show_pause_menu") if return_to_pause else Callable(self, "_show_title_menu"))
+
+
+func _start_new_game() -> void:
+	_reset_scene()
+	_game_started = true
+	_save_game()
+	_resume_game()
+
+
+func _continue_game() -> void:
+	if _load_game():
+		_game_started = true
+		_resume_game()
+	else:
+		_show_title_menu()
+
+
+func _resume_game() -> void:
+	get_tree().paused = false
+	_menu_mode = ""
+	_clear_frontend()
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _confirm_restart() -> void:
+	_reset_scene()
+	_game_started = true
+	_save_game()
+	_resume_game()
+
+
+func _quit_game() -> void:
+	get_tree().quit()
+
+
+func _apply_settings() -> void:
+	var bus_index := AudioServer.get_bus_index("Master")
+	if bus_index >= 0:
+		var volume := float(_settings["master_volume"])
+		AudioServer.set_bus_mute(bus_index, volume <= 0.001)
+		if volume > 0.001:
+			AudioServer.set_bus_volume_db(bus_index, linear_to_db(volume))
+	if is_instance_valid(_player):
+		_player.set("mouse_sensitivity", float(_settings["mouse_sensitivity"]))
+		_player.set("invert_mouse_y", bool(_settings["invert_mouse_y"]))
+
+
+func _load_settings() -> void:
+	var config := ConfigFile.new()
+	if config.load(SETTINGS_PATH) == OK:
+		_settings["master_volume"] = clampf(float(config.get_value("audio", "master_volume", 0.8)), 0.0, 1.0)
+		_settings["mouse_sensitivity"] = clampf(float(config.get_value("input", "mouse_sensitivity", 0.0024)), 0.001, 0.005)
+		_settings["invert_mouse_y"] = bool(config.get_value("input", "invert_mouse_y", false))
+	_apply_settings()
+
+
+func _save_settings() -> void:
+	var config := ConfigFile.new()
+	config.set_value("audio", "master_volume", _settings["master_volume"])
+	config.set_value("input", "mouse_sensitivity", _settings["mouse_sensitivity"])
+	config.set_value("input", "invert_mouse_y", _settings["invert_mouse_y"])
+	var result := config.save(SETTINGS_PATH)
+	if result != OK:
+		push_warning("Unable to save Property Shift settings: %s" % error_string(result))
+
+
+func _save_game() -> void:
+	if _device != null and str(_device.call("get_carried_property_label")) != "AUCUNE":
+		_status_label.text = "Sauvegarde différée : décharge ou transfère d’abord la propriété portée."
+		return
+	var object_states: Array[Dictionary] = []
+	for entry in _initial_objects:
+		var body: RigidBody3D = entry["node"]
+		if not is_instance_valid(body):
+			continue
+		object_states.append({
+			"name": body.name,
+			"position": _vector_to_array(body.position),
+			"rotation": _vector_to_array(body.rotation),
+			"linear_velocity": _vector_to_array(body.linear_velocity),
+			"angular_velocity": _vector_to_array(body.angular_velocity),
+			"property": int(body.get("property_type"))
+		})
+	var moving_states: Dictionary = {}
+	for node_name in ["PressureDoor", "BounceLift", "GripGate", "FinalGate"]:
+		var moving := get_node_or_null(NodePath(node_name)) as Node3D
+		if is_instance_valid(moving):
+			moving_states[node_name] = _vector_to_array(moving.position)
+	if _challenge_index >= TOTAL_STAGES:
+		moving_states["FinalGate"] = _vector_to_array(Vector3(0.0, 7.5, -10.6))
+	var payload := {
+		"version": SAVE_VERSION,
+		"challenge_index": _challenge_index,
+		"completed_mechanisms": _completed_mechanisms,
+		"final_sequence": _final_sequence,
+		"objects": object_states,
+		"moving_targets": moving_states
+	}
+	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	if file == null:
+		_status_label.text = "Échec de sauvegarde : espace utilisateur inaccessible."
+		return
+	file.store_string(JSON.stringify(payload))
+	file.close()
+	if _status_label != null:
+		_status_label.text = "Progression sauvegardée localement."
+
+
+func _load_game() -> bool:
+	if not FileAccess.file_exists(SAVE_PATH):
+		return false
+	var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	if file == null:
+		return false
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	file.close()
+	if not parsed is Dictionary or int(parsed.get("version", -1)) != SAVE_VERSION:
+		push_warning("Save file is invalid or uses an unsupported version.")
+		return false
+	var object_states: Variant = parsed.get("objects", [])
+	if not object_states is Array:
+		return false
+	_reset_scene()
+	for state in object_states:
+		if not state is Dictionary:
+			continue
+		var body := get_node_or_null(NodePath(str(state.get("name", "")))) as RigidBody3D
+		if not is_instance_valid(body):
+			continue
+		body.freeze = true
+		body.position = _array_to_vector(state.get("position", []), body.position)
+		body.rotation = _array_to_vector(state.get("rotation", []), body.rotation)
+		body.linear_velocity = _array_to_vector(state.get("linear_velocity", []), Vector3.ZERO)
+		body.angular_velocity = _array_to_vector(state.get("angular_velocity", []), Vector3.ZERO)
+		body.call("set_property", int(state.get("property", 0)))
+		body.freeze = false
+		body.sleeping = false
+	var moving_states: Variant = parsed.get("moving_targets", {})
+	if moving_states is Dictionary:
+		for node_name in moving_states.keys():
+			var moving := get_node_or_null(NodePath(str(node_name))) as Node3D
+			if is_instance_valid(moving):
+				moving.position = _array_to_vector(moving_states[node_name], moving.position)
+	_challenge_index = clampi(int(parsed.get("challenge_index", 0)), 0, TOTAL_STAGES)
+	_completed_mechanisms = parsed.get("completed_mechanisms", {})
+	_final_sequence = parsed.get("final_sequence", {})
+	_update_mechanism_availability()
+	_objective_label.text = _get_stage_instruction()
+	_update_challenge_progress()
+	_status_label.text = "Sauvegarde restaurée. Les objets et la progression ont été rechargés."
+	return true
+
+
+func _vector_to_array(value: Vector3) -> Array:
+	return [value.x, value.y, value.z]
+
+
+func _array_to_vector(value: Variant, fallback: Vector3) -> Vector3:
+	if not value is Array or value.size() != 3:
+		return fallback
+	return Vector3(float(value[0]), float(value[1]), float(value[2]))
