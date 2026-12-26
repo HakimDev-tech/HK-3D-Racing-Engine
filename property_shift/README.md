@@ -65,3 +65,12 @@ Le HUD affiche l'objectif, la progression, la propriété portée, la cible et l
 Le renderer Compatibility est conservé pour le matériel modeste visé. Les matériaux PBR restent simples et les effets sont légers. Le projet n'utilise pas SSAO/SSIL/SSR ni de dépendances externes. Les performances ne sont pas considérées comme validées avant mesure sur la machine cible.
 
 La livraison a fait l'objet d'une revue statique des scripts et de la cohérence des références GitHub. Aucun exécutable Godot n'est disponible dans l'environnement d'édition de cette session : le lancement headless, la compilation GDScript par le moteur, les tests de collision en runtime et la mesure FPS n'ont donc pas été exécutés ici. Ils ne sont pas présentés comme validés.
+
+
+## Interface et préférences
+
+L'écran titre donne accès à une nouvelle partie, à la reprise d'une sauvegarde, aux paramètres et à la fermeture du jeu. Échap ouvre le menu pause et suspend la simulation. Les paramètres persistants comprennent le volume général, la sensibilité de la souris et l'inversion verticale.
+
+## Sauvegarde
+
+La progression est enregistrée dans le répertoire utilisateur Godot, pas dans le dépôt. La sauvegarde versionnée conserve l'étape, les propriétés, les positions, rotations et vitesses des objets expérimentaux, ainsi que les positions des mécanismes mobiles. Elle est actualisée après validation d'une étape et peut être déclenchée depuis le menu pause. Par sécurité, elle est différée si le noyau transporte une propriété : le joueur doit d'abord transférer ou décharger cette propriété.
