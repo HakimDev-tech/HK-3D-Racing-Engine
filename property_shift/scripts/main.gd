@@ -1088,6 +1088,7 @@ func _write_save_transactionally(contents: String) -> bool:
 
 	var promote_error := DirAccess.rename_absolute(temporary_path, primary_path)
 	if promote_error != OK:
+		DirAccess.remove_absolute(temporary_path)
 		if previous_primary_is_valid and FileAccess.file_exists(SAVE_BACKUP_PATH):
 			DirAccess.rename_absolute(backup_path, primary_path)
 		return false
