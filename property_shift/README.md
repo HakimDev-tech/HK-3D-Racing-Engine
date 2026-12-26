@@ -21,7 +21,7 @@ Aucun asset ou service externe n'est requis.
 | Absorber / transférer | X |
 | Décharger la propriété | Z |
 | Réinitialiser le laboratoire | R |
-| Ouvrir la pause | Échap |
+| Ouvrir la pause | Échap (pause / reprendre) |
 
 La caméra reste indépendante de l'orientation du personnage. Le joueur peut pousser les objets expérimentaux en marchant contre eux ; la masse influence leur accélération.
 
@@ -69,7 +69,7 @@ La livraison a fait l'objet d'une revue statique des scripts et de la cohérence
 
 ## Interface et préférences
 
-L'écran titre donne accès à une nouvelle partie, à la reprise d'une sauvegarde, aux paramètres et à la fermeture du jeu. Échap ouvre le menu pause et suspend la simulation. Les paramètres persistants comprennent le volume général, la sensibilité de la souris et l'inversion verticale.
+L'écran titre donne accès à une nouvelle partie, à la reprise d'une sauvegarde, aux paramètres et à la fermeture du jeu. Échap ouvre le menu pause et suspend la simulation ; une seconde pression reprend la partie. Les paramètres persistants comprennent le volume général, la sensibilité de la souris et l'inversion verticale.
 
 ## Sauvegarde
 
