@@ -124,3 +124,10 @@ La revue P6 corrige trois défauts de cohérence et de robustesse sans modifier 
 - Les tweens de décharge sont suivis et arrêtés lors du reset de l’appareil, comme les autres effets temporaires.
 
 Les contrôles statiques P6 et les scénarios supplémentaires G-24 à G-27 sont consignés dans [docs/TEST_PLAN.md](docs/TEST_PLAN.md). Aucun import Godot, test runtime, export Windows ou relevé FPS n’est revendiqué : ces validations restent non exécutées dans l’environnement de cette intervention.
+
+
+## Finalisation P7
+
+La revue finale P7 a renforcé la validation croisée des sauvegardes v2 : la progression déclarée doit désormais correspondre à l'historique des mécanismes terminés et à l'état de l'épreuve finale. Les instantanés facultatifs `active_mechanisms` restent rétrocompatibles ; le format v2 n'est pas modifié.
+
+P7 clôt l'implémentation et la documentation du projet. Cette clôture ne constitue pas une certification d'exécution : l'import Godot, les tests interactifs, l'export Windows et les mesures de performance doivent être effectués avec Godot sur la machine cible. Voir [docs/TEST_PLAN.md](docs/TEST_PLAN.md) pour les statuts précis.
