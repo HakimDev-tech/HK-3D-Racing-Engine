@@ -564,12 +564,14 @@ func _on_mechanism_activated(mechanism_name: String, feedback: String) -> void:
 	if _challenge_index == 9:
 		if not _final_sequence.has(mechanism_name):
 			_final_sequence[mechanism_name] = true
+			_save_game()
 			_status_label.text = "ÉPREUVE FINALE  /  %d SUR 3 mécanismes réactivés." % _final_sequence.size()
 		if _final_sequence.size() >= 3:
 			_challenge_index += 1
 			_objective_label.text = _get_stage_instruction()
 			_update_challenge_progress()
 			_update_mechanism_availability()
+			_save_game()
 			if is_instance_valid(_final_gate):
 				if _final_gate_tween and _final_gate_tween.is_running():
 					_final_gate_tween.kill()
@@ -612,6 +614,7 @@ func _start_final_challenge() -> void:
 		_final_gate.position = Vector3(0.0, 2.5, -10.6)
 	_objective_label.text = _get_stage_instruction()
 	_update_challenge_progress()
+	_save_game()
 	_status_label.text = "Épreuve finale : les trois propriétés doivent de nouveau déclencher leur mécanisme."
 
 
@@ -941,7 +944,9 @@ func _load_game() -> bool:
 		push_warning("Save file is invalid or uses an unsupported version.")
 		return false
 	var object_states: Variant = parsed.get("objects", [])
-	if not object_states is Array:
+	var saved_completed: Variant = parsed.get("completed_mechanisms", {})
+	var saved_final: Variant = parsed.get("final_sequence", {})
+	if not object_states is Array or not saved_completed is Dictionary or not saved_final is Dictionary:
 		return false
 	_reset_scene()
 	for state in object_states:
@@ -965,8 +970,8 @@ func _load_game() -> bool:
 			if is_instance_valid(moving):
 				moving.position = _array_to_vector(moving_states[node_name], moving.position)
 	_challenge_index = clampi(int(parsed.get("challenge_index", 0)), 0, TOTAL_STAGES)
-	_completed_mechanisms = parsed.get("completed_mechanisms", {})
-	_final_sequence = parsed.get("final_sequence", {})
+	_completed_mechanisms = saved_completed
+	_final_sequence = saved_final
 	_update_mechanism_availability()
 	_objective_label.text = _get_stage_instruction()
 	_update_challenge_progress()
