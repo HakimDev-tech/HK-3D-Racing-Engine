@@ -135,3 +135,17 @@ Corrections de robustesse intégrées :
 - Le champ d'état des mécanismes reste facultatif lors de la lecture pour préserver la compatibilité avec les sauvegardes version 2 déjà créées. Le numéro de version reste 2 ; aucune migration destructive n'est effectuée.
 
 Cette consolidation ne change ni les contrôles, ni les paramètres physiques des propriétés, ni les conditions de progression. Les tests moteur, les tests gameplay, l'export Windows et les mesures de performance restent des validations externes à exécuter dans Godot sur le PC cible ; ils ne sont pas assimilés à des défauts d'implémentation statiquement vérifiables.
+
+
+## Durcissement final P6
+
+P6 conserve les fonctionnalités et les contrôles existants. Les corrections sont limitées à des incohérences démontrables :
+
+- Échap depuis Paramètres retourne au bon contexte d’origine, que les paramètres aient été ouverts depuis l’écran titre ou depuis Pause.
+- Le mécanisme GRIP_ZONE perd son activation dès qu’aucun objet admissible n’est encore sous le seuil de vitesse, même si un objet adhérent reste dans le volume en mouvement.
+- La validation de sauvegarde v2 exige les cinq objets expérimentaux attendus, refuse les identités substituées et applique des bornes plausibles aux positions, rotations et vitesses du joueur, des objets et des cibles mobiles. Les données non finies et hors limites sont rejetées avant la mutation de la scène.
+- Les tweens de l’effet de décharge sont enregistrés dans le cycle de vie des effets de l’appareil et sont annulés lors d’un reset.
+
+Aucune nouvelle propriété, étape, commande, dépendance ou fonctionnalité hors scope n’est introduite. Le schéma v2 reste inchangé ; le champ active_mechanisms reste facultatif pour les anciennes sauvegardes.
+
+La clôture P6 est une clôture d’implémentation et de publication, pas une certification runtime. L’import/compilation Godot, les interactions physiques en jeu, les tests de sauvegarde sur disque, l’export Windows et les performances sur Intel HD Graphics 4400 ne sont pas validés tant qu’ils n’ont pas été exécutés sur la machine concernée.
