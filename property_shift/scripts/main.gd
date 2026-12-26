@@ -696,6 +696,8 @@ func _build_frontend() -> void:
 	_frontend_root = Control.new()
 	_frontend_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_frontend_root.process_mode = Node.PROCESS_MODE_ALWAYS
+	# An empty full-screen UI root must never consume gameplay mouse motion.
+	_frontend_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_frontend_layer.add_child(_frontend_root)
 
 
@@ -710,9 +712,13 @@ func _show_menu_shell(title_text: String, subtitle: String = "") -> VBoxContaine
 	var backdrop := ColorRect.new()
 	backdrop.color = Color(0.008, 0.018, 0.035, 0.91)
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_frontend_root.add_child(backdrop)
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# Only the actual menu panel should receive GUI input; the surrounding
+	# full-screen container must let mouse motion reach the 3D viewport.
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_frontend_root.add_child(center)
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(470.0, 0.0)
