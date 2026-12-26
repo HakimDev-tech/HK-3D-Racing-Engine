@@ -67,6 +67,13 @@ func _build_endpoint() -> void:
 
 
 func _process(_delta: float) -> void:
+	if _carried_property != PROPERTY_NONE and _source_instance_id != 0:
+		var source := instance_from_id(_source_instance_id)
+		if not is_instance_valid(source):
+			_clear_carried_state()
+			_set_core_state(PROPERTY_NONE)
+			property_changed.emit("AUCUNE")
+			status_changed.emit("Source supprimée : capacité libérée automatiquement.")
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		_set_highlight(null)
@@ -115,6 +122,9 @@ func interact(camera: Camera3D, player: Node3D) -> void:
 		status_changed.emit("Obstacle : cette surface ne peut pas recevoir de propriété.")
 		return
 
+	if not is_instance_valid(target) or not target.is_inside_tree():
+		status_changed.emit("Cible indisponible : interaction annulée.")
+		return
 	var target_id := target.get_instance_id()
 	var target_property := int(target.get("property_type"))
 	if _carried_property == PROPERTY_NONE:
@@ -143,6 +153,9 @@ func interact(camera: Camera3D, player: Node3D) -> void:
 		status_changed.emit("Source introuvable : capacité réinitialisée.")
 		return
 
+	if not is_instance_valid(target) or not target.is_inside_tree() or not target.has_method("set_property"):
+		status_changed.emit("Cible devenue invalide : transfert annulé.")
+		return
 	var transferred_label := _property_to_label(_carried_property)
 	var transferred_property := _carried_property
 	_play_energy_travel(_get_core_world_position(), target.global_position + Vector3.UP * 0.45, _get_property_color(transferred_property), 0.42)
@@ -170,6 +183,10 @@ func cancel_transfer() -> void:
 
 
 func reset_device() -> void:
+	for tween in _effect_tweens:
+		if tween != null and tween.is_running():
+			tween.kill()
+	_effect_tweens.clear()
 	_clear_carried_state()
 	_set_core_state(PROPERTY_NONE)
 	_set_highlight(null)
@@ -189,6 +206,7 @@ func _play_energy_travel(from_position: Vector3, to_position: Vector3, tint: Col
 	var mesh := SphereMesh.new()
 	mesh.radius = 0.16
 	mesh.height = 0.32
+	orb.name = "EnergyTravelEffect"
 	orb.mesh = mesh
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
