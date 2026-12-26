@@ -86,3 +86,27 @@ La revue statique vérifie les références de scripts, les noms d'étapes, les 
 - La sauvegarde est actualisée après chaque étape validée et peut être déclenchée depuis le menu pause.
 - Le format de sauvegarde est versionné ; une version inconnue ou un fichier invalide n'est pas chargé.
 - Les contrôles de déplacement restent les flèches, la caméra reste indépendante, X absorbe/transfère, Z décharge et Échap ouvre la pause.
+
+
+## Finition P3
+
+### Direction artistique et environnement
+- Architecture du laboratoire enrichie par une dalle de plafond, des nervures, une trame de circulation au sol, des panneaux muraux et un portail de sortie.
+- Marquages orange, vert et violet pour identifier les trois zones expérimentales.
+- Géométrie et matériaux procéduraux légers ; aucune texture ou ressource externe requise.
+
+### Audio et feedback
+- Sons procéduraux distincts pour transfert, décharge, mécanismes et actions de menu, en complément des sons d'absorption, de réussite et d'erreur.
+- Volume global conservé via le bus Master.
+
+### Paramètres graphiques
+- LOW : désactive le glow et réduit l'énergie de la lumière principale.
+- MEDIUM : glow modéré.
+- HIGH : glow renforcé.
+- Le profil est appliqué immédiatement et persisté dans la configuration locale.
+
+### Robustesse
+- Les contrôles HUD purement informatifs ignorent les événements souris.
+- La perte de focus libère le curseur ; le retour au focus le recapture uniquement si la simulation n'est pas en pause.
+- Le chargement prévalide le format, le nombre et l'identité des objets, les propriétés, les mécanismes, les cibles mobiles et les vecteurs finis avant toute restauration.
+- Une sauvegarde invalide est rejetée sans réinitialiser ni modifier l'état courant.
