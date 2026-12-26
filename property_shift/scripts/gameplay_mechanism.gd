@@ -128,6 +128,7 @@ func _move_target(active: bool) -> void:
 		_target_tween.kill()
 	var destination := target_active_position if active else target_inactive_position
 	_target_tween = create_tween()
+	_target_tween.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	_target_tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	_target_tween.tween_property(_target, "position", destination, 0.45)
 
