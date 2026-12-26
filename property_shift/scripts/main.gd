@@ -298,8 +298,8 @@ func _build_mechanisms() -> void:
 	var bounce_platform := _create_moving_target("BounceLift", Vector3(-5.0, 0.35, -7.5), Vector3(3.0, 0.4, 2.0), Color(0.78, 0.34, 0.12))
 	_create_mechanism("BounceTrigger", 1, Vector3(-5.0, 0.42, -5.0), Vector3(3.0, 0.7, 3.0), 1, bounce_platform, Vector3(-5.0, 2.1, -7.5), 2.5)
 
-	var grip_gate := _create_moving_target("GripGate", Vector3(7.0, 2.5, -4.0), Vector3(0.28, 5.0, 3.0), Color(0.12, 0.62, 0.42))
-	_create_mechanism("GripStabilityZone", 2, Vector3(5.0, 1.0, -4.0), Vector3(3.1, 2.2, 4.2), 2, grip_gate, Vector3(7.0, 7.5, -4.0), 0.0)
+	var grip_gate := _create_moving_target("GripGate", Vector3(5.0, 2.5, -6.5), Vector3(3.2, 5.0, 0.28), Color(0.12, 0.62, 0.42))
+	_create_mechanism("GripStabilityZone", 2, Vector3(5.0, 1.0, -4.0), Vector3(3.1, 2.2, 4.2), 2, grip_gate, Vector3(5.0, 7.5, -6.5), 0.0)
 
 
 func _create_moving_target(target_name: String, location: Vector3, dimensions: Vector3, tint: Color) -> AnimatableBody3D:
