@@ -49,6 +49,18 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if not _is_enabled or _is_active:
 		return
+	if mode == Mode.PRESSURE:
+		var pressed := false
+		for id in _occupants.keys():
+			var pressure_body := instance_from_id(int(id)) as RigidBody3D
+			if is_instance_valid(pressure_body) and _body_has_required_property(pressure_body) and pressure_body.mass >= minimum_mass:
+				pressed = true
+				break
+		if pressed:
+			_activate("PRESSION VALIDÉE : masse suffisante.")
+		elif _is_active and timed_duration <= 0.0:
+			_deactivate()
+		return
 	if mode == Mode.BOUNCE:
 		for id in _occupants.keys():
 			var bounce_body := instance_from_id(int(id)) as RigidBody3D
@@ -107,6 +119,15 @@ func _on_body_exited(body: Node3D) -> void:
 				still_pressed = true
 				break
 		if not still_pressed:
+			_deactivate()
+	elif mode == Mode.GRIP_ZONE and _is_active:
+		var stable_body_present := false
+		for id in _occupants.keys():
+			var other := instance_from_id(int(id)) as RigidBody3D
+			if is_instance_valid(other) and _body_has_required_property(other):
+				stable_body_present = true
+				break
+		if not stable_body_present:
 			_deactivate()
 
 
