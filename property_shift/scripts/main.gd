@@ -1152,9 +1152,15 @@ func _load_game() -> bool:
 
 
 func _is_valid_save_payload(payload: Variant) -> bool:
-	if not payload is Dictionary or int(payload.get("version", -1)) != SAVE_VERSION:
+	if not payload is Dictionary:
 		return false
-	var stage := int(payload.get("challenge_index", -1))
+	var version_value: Variant = payload.get("version", null)
+	var stage_value: Variant = payload.get("challenge_index", null)
+	if typeof(version_value) != TYPE_INT or int(version_value) != SAVE_VERSION:
+		return false
+	if typeof(stage_value) != TYPE_INT:
+		return false
+	var stage := int(stage_value)
 	var objects: Variant = payload.get("objects", null)
 	var completed: Variant = payload.get("completed_mechanisms", null)
 	var final_state: Variant = payload.get("final_sequence", null)
@@ -1178,7 +1184,10 @@ func _is_valid_save_payload(payload: Variant) -> bool:
 	for state in objects:
 		if not state is Dictionary:
 			return false
-		var object_name := str(state.get("name", ""))
+		var object_name_value: Variant = state.get("name", null)
+		if typeof(object_name_value) != TYPE_STRING:
+			return false
+		var object_name := str(object_name_value)
 		if object_name.is_empty() or seen.has(object_name):
 			return false
 		if not (get_node_or_null(NodePath(object_name)) is RigidBody3D):
@@ -1192,7 +1201,10 @@ func _is_valid_save_payload(payload: Variant) -> bool:
 			return false
 		if not _is_valid_vector_data(state.get("angular_velocity", null)):
 			return false
-		var property_value := int(state.get("property", -1))
+		var property_data: Variant = state.get("property", null)
+		if typeof(property_data) != TYPE_INT:
+			return false
+		var property_value := int(property_data)
 		if property_value < 0 or property_value > 3:
 			return false
 	for mechanism_name in completed.keys():
