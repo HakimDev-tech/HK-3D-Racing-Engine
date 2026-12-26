@@ -323,10 +323,10 @@ func _on_target_changed(_target_name: String, prompt: String, is_valid: bool) ->
 	_target_label.add_theme_color_override("font_color", Color(0.45, 1.0, 0.68) if is_valid else Color(0.8, 0.86, 0.94))
 
 
-func _on_transfer_completed(target: Node, property_label: String) -> void:
+func _on_transfer_completed(source: Node, target: Node, property_label: String) -> void:
 	if _challenge_index < CHALLENGES.size():
 		var challenge: Dictionary = CHALLENGES[_challenge_index]
-		if target.name == challenge["target"] and property_label == challenge["property"]:
+		if source.name == challenge["source"] and target.name == challenge["target"] and property_label == challenge["property"]:
 			_challenge_index += 1
 			if _challenge_index < CHALLENGES.size():
 				_objective_label.text = CHALLENGES[_challenge_index]["instruction"]
