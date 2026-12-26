@@ -15,8 +15,8 @@ Ce document sépare les contrôles statiques accessibles depuis le dépôt des e
 
 | Contrôle | Résultat |
 |---|---|
-| Branche et HEAD | Branche `rebuild/property-shift` inspectée ; HEAD P4 confirmé avant P5, HEAD final à vérifier après publication |
-| Périmètre du diff P4 | Les changements sont limités à `property_shift/` |
+| Branche et HEAD | HEAD P4 confirmé avant intervention ; HEAD P5 contrôlé après publication sur `rebuild/property-shift` |
+| Périmètre du diff P5 | Six fichiers modifiés, tous sous `property_shift/` ; aucun fichier extérieur dans le diff |
 | Arborescence du projet | Scène, configuration, six scripts, README et documents présents |
 | Scène principale | `scenes/main.tscn` référence `scripts/main.gd` |
 | Préchargements de scripts | Les scripts gameplay référencés existent dans le dossier du projet |
@@ -28,7 +28,7 @@ Ce document sépare les contrôles statiques accessibles depuis le dépôt des e
 | Sauvegarde | Fichier temporaire, vérification après écriture, sauvegarde .bak, récupération et instantané facultatif des mécanismes présents statiquement |
 | Navigation des menus | Cas Échap depuis Paramètres en pause corrigé par inspection statique ; test interactif non exécuté |
 | Restauration des mécanismes | État actif persisté et positions canoniques restaurées par inspection statique ; test runtime non exécuté |
-| CI GitHub | À vérifier sur le commit P5 ; absence de run/statut ne constitue pas un test réussi |
+| CI GitHub | Aucun workflow run ni statut CI retourné pour le commit P5 contrôlé |
 
 Ces contrôles ne constituent ni une compilation GDScript, ni un import Godot, ni un test de jeu.
 
