@@ -142,7 +142,9 @@ func _build_environment() -> void:
 
 func _build_room() -> void:
 	_add_static_box("ArenaFloor", Vector3(0.0, -0.5, 0.0), Vector3(24.0, 1.0, 24.0), Color(0.085, 0.12, 0.18))
-	_add_static_box("BackWall", Vector3(0.0, 3.0, -12.0), Vector3(24.0, 6.0, 0.5), Color(0.055, 0.085, 0.14))
+	_add_static_box("BackWallLeft", Vector3(-7.0, 3.0, -12.0), Vector3(10.0, 6.0, 0.5), Color(0.055, 0.085, 0.14))
+	_add_static_box("BackWallRight", Vector3(7.0, 3.0, -12.0), Vector3(10.0, 6.0, 0.5), Color(0.055, 0.085, 0.14))
+	_add_static_box("BackWallLintel", Vector3(0.0, 5.5, -12.0), Vector3(4.0, 1.0, 0.5), Color(0.055, 0.085, 0.14))
 	_add_static_box("LeftWall", Vector3(-12.0, 3.0, 0.0), Vector3(0.5, 6.0, 24.0), Color(0.055, 0.085, 0.14))
 	_add_static_box("RightWall", Vector3(12.0, 3.0, 0.0), Vector3(0.5, 6.0, 24.0), Color(0.055, 0.085, 0.14))
 
