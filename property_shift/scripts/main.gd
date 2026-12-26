@@ -27,6 +27,8 @@ var _property_label: Label
 var _objective_label: Label
 var _target_label: Label
 var _progress_label: Label
+var _audio_player: AudioStreamPlayer
+var _audio_streams: Dictionary = {}
 var _challenge_index: int = 0
 var _mechanisms: Array[Node] = []
 var _completed_mechanisms: Dictionary = {}
@@ -43,6 +45,7 @@ func _ready() -> void:
 	_build_mechanisms()
 	_update_mechanism_availability()
 	_build_hud()
+	_build_audio()
 
 	_device = _player.get_node("PropertyDevice")
 	_device.connect("status_changed", Callable(self, "_on_status_changed"))
@@ -77,6 +80,41 @@ func _add_key_action(action_name: String, keycode: Key) -> void:
 		if existing is InputEventKey and existing.keycode == keycode:
 			return
 	InputMap.action_add_event(action_name, event)
+
+
+func _build_audio() -> void:
+	_audio_player = AudioStreamPlayer.new()
+	_audio_player.volume_db = -10.0
+	add_child(_audio_player)
+	_audio_streams["absorb"] = _make_tone(520.0, 880.0, 0.11, 0.22)
+	_audio_streams["success"] = _make_tone(660.0, 1040.0, 0.18, 0.24)
+	_audio_streams["invalid"] = _make_tone(190.0, 120.0, 0.13, 0.18)
+
+
+func _make_tone(start_frequency: float, end_frequency: float, duration: float, volume: float) -> AudioStreamWAV:
+	const SAMPLE_RATE := 22050
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = SAMPLE_RATE
+	stream.stereo = false
+	var sample_count := int(SAMPLE_RATE * duration)
+	var samples := PackedByteArray()
+	samples.resize(sample_count * 2)
+	for index in range(sample_count):
+		var time := float(index) / float(SAMPLE_RATE)
+		var phase := TAU * (start_frequency * time + (end_frequency - start_frequency) * time * time / (2.0 * duration))
+		var envelope := minf(1.0, time / 0.008) * pow(maxf(0.0, 1.0 - time / duration), 1.5)
+		var sample := sin(phase) * volume * envelope
+		samples.encode_s16(index * 2, int(sample * 32767.0))
+	stream.data = samples
+	return stream
+
+
+func _play_feedback_sound(kind: String) -> void:
+	if _audio_player == null or not _audio_streams.has(kind):
+		return
+	_audio_player.stream = _audio_streams[kind]
+	_audio_player.play()
 
 
 func _build_environment() -> void:
@@ -452,9 +490,13 @@ func _update_challenge_progress() -> void:
 
 func _on_status_changed(message: String) -> void:
 	_status_label.text = message
+	if message.begins_with("Obstacle") or message.begins_with("Aucune cible") or message.begins_with("Objet neutre"):
+		_play_feedback_sound("invalid")
 
 
 func _on_property_changed(property_label: String) -> void:
+	if property_label != "AUCUNE":
+		_play_feedback_sound("absorb")
 	if property_label == "AUCUNE":
 		_property_label.text = "NOYAU ÉNERGÉTIQUE  /  VIDE"
 		_property_label.add_theme_color_override("font_color", Color(0.65, 0.85, 1.0))
@@ -486,6 +528,7 @@ func _on_transfer_completed(source: Node, target: Node, property_label: String) 
 		return
 	var challenge: Dictionary = TRANSFER_STAGES[_challenge_index]
 	if source.name == challenge["source"] and target.name == challenge["target"] and property_label == challenge["property"]:
+		_play_feedback_sound("success")
 		_challenge_index += 1
 		_objective_label.text = _get_stage_instruction()
 		_update_challenge_progress()
@@ -497,6 +540,7 @@ func _on_transfer_completed(source: Node, target: Node, property_label: String) 
 
 func _on_mechanism_activated(mechanism_name: String, feedback: String) -> void:
 	_status_label.text = feedback
+	_play_feedback_sound("success")
 	var expected := ""
 	match _challenge_index:
 		4: expected = "PressurePlate"
