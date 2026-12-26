@@ -47,7 +47,20 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if not _is_enabled or _is_active or mode != Mode.GRIP_ZONE:
+	if not _is_enabled or _is_active:
+		return
+	if mode == Mode.BOUNCE:
+		for id in _occupants.keys():
+			var bounce_body := instance_from_id(int(id)) as RigidBody3D
+			if not is_instance_valid(bounce_body):
+				_occupants.erase(id)
+				continue
+			if _body_has_required_property(bounce_body) and absf(bounce_body.linear_velocity.y) >= minimum_bounce_speed:
+				bounce_body.linear_velocity.y = maxf(bounce_body.linear_velocity.y, bounce_impulse)
+				_activate("IMPULSION VALIDÉE : rebond détecté.")
+				return
+		return
+	if mode != Mode.GRIP_ZONE:
 		return
 	var has_valid_body := false
 	for id in _occupants.keys():
@@ -142,6 +155,15 @@ func set_enabled(enabled: bool) -> void:
 	monitoring = enabled
 	if not enabled:
 		reset_mechanism()
+	else:
+		call_deferred("_refresh_overlaps")
+
+
+func _refresh_overlaps() -> void:
+	if not _is_enabled or not is_inside_tree():
+		return
+	for body in get_overlapping_bodies():
+		_on_body_entered(body)
 
 
 func reset_mechanism() -> void:
