@@ -41,6 +41,7 @@ func _ready() -> void:
 	_build_player()
 	_build_test_objects()
 	_build_mechanisms()
+	_update_mechanism_availability()
 	_build_hud()
 
 	_device = _player.get_node("PropertyDevice")
@@ -488,6 +489,7 @@ func _on_transfer_completed(source: Node, target: Node, property_label: String) 
 		_challenge_index += 1
 		_objective_label.text = _get_stage_instruction()
 		_update_challenge_progress()
+		_update_mechanism_availability()
 		_status_label.text = "Transfert validé. Exploite maintenant la physique."
 	else:
 		_status_label.text = "Transfert effectué, mais il ne correspond pas à l’objectif actuel."
@@ -506,10 +508,24 @@ func _on_mechanism_activated(mechanism_name: String, feedback: String) -> void:
 	_challenge_index += 1
 	_objective_label.text = _get_stage_instruction()
 	_update_challenge_progress()
+	_update_mechanism_availability()
 	if _challenge_index >= TOTAL_STAGES:
 		_status_label.text = "SÉQUENCE VALIDÉE — les trois mécanismes ont répondu aux propriétés physiques."
 	else:
 		_status_label.text = "Mécanisme validé : %s. Continue." % mechanism_name
+
+
+func _update_mechanism_availability() -> void:
+	var expected := ""
+	match _challenge_index:
+		4: expected = "PressurePlate"
+		6: expected = "BounceTrigger"
+		8: expected = "GripStabilityZone"
+	for mechanism in _mechanisms:
+		if not is_instance_valid(mechanism):
+			continue
+		var enabled := mechanism.name == expected or _completed_mechanisms.has(mechanism.name)
+		mechanism.call("set_enabled", enabled)
 
 
 func _on_mechanism_deactivated(mechanism_name: String) -> void:
@@ -543,6 +559,7 @@ func _reset_scene() -> void:
 	if camera_pivot != null:
 		camera_pivot.global_rotation = Vector3(deg_to_rad(-3.0), 0.0, 0.0)
 	_challenge_index = 0
+	_update_mechanism_availability()
 	_objective_label.text = _get_stage_instruction()
 	_update_challenge_progress()
 	_status_label.text = "Salle réinitialisée. Reprends le premier défi."
