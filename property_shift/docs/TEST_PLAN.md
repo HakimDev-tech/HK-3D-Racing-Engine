@@ -28,7 +28,7 @@ Ce document sépare les contrôles statiques accessibles depuis le dépôt des e
 | Sauvegarde | Transaction .tmp/.bak conservée ; validation P6 des identités, clés complètes, valeurs finies et bornes inspectée statiquement |
 | Navigation des menus | Échap depuis Paramètres revient au contexte titre ou Pause selon l'origine ; test interactif non exécuté |
 | Restauration des mécanismes | État actif persisté et positions canoniques conservés ; désactivation GRIP_ZONE sur perte de stabilité inspectée ; runtime non exécuté |
-| CI GitHub | Contrôlé sur le HEAD P6 : runs et statuts disponibles consignés dans le rapport de livraison |
+| CI GitHub | Aucun workflow run ni statut combiné retourné pour le HEAD P6 contrôlé |
 
 Ces contrôles ne constituent ni une compilation GDScript, ni un import Godot, ni un test de jeu.
 
