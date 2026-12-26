@@ -44,8 +44,9 @@ func _physics_process(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0.0, acceleration * delta)
 		velocity.z = move_toward(velocity.z, 0.0, acceleration * delta)
 
+	var intended_speed := Vector2(velocity.x, velocity.z).length()
 	move_and_slide()
-	_push_experimental_objects(delta)
+	_push_experimental_objects(delta, intended_speed)
 	_camera_pivot.global_position = global_position + Vector3(0.0, 1.45, 0.0)
 
 	# Keyboard-only interaction: X absorbs/transfers, Z discards the carried property.
@@ -55,7 +56,7 @@ func _physics_process(delta: float) -> void:
 		_device.call("cancel_transfer")
 
 
-func _push_experimental_objects(delta: float) -> void:
+func _push_experimental_objects(delta: float, intended_speed: float) -> void:
 	for index in range(get_slide_collision_count()):
 		var collision := get_slide_collision(index)
 		var body := collision.get_collider() as RigidBody3D
@@ -66,10 +67,9 @@ func _push_experimental_objects(delta: float) -> void:
 		if push_direction.length_squared() < 0.01:
 			continue
 		push_direction = push_direction.normalized()
-		var movement_speed := Vector2(velocity.x, velocity.z).length()
-		if movement_speed < 0.25:
+		if intended_speed < 0.25:
 			continue
-		var impulse_strength := object_push_strength * delta * minf(movement_speed, move_speed)
+		var impulse_strength := object_push_strength * delta * minf(intended_speed, move_speed)
 		body.apply_central_impulse(push_direction * impulse_strength)
 
 
