@@ -47,6 +47,7 @@ Dix étapes ordonnées :
 7. Déclencher BounceTrigger avec BounceCube en mouvement : impulsion et plateforme temporisée.
 8. Transférer ADHÉRENCE de GripReserve vers TargetCube.
 9. Stabiliser TargetCube dans GripStabilityZone : vitesse sous le seuil pendant la durée requise, ouverture de GripGate.
+10. Réactiver la plaque de pression, le pad de rebond et la zone d'adhérence dans l'épreuve finale pour ouvrir FinalGate.
 
 La validation des étapes de transfert vérifie la source, la cible et la propriété. Les étapes de mécanismes sont validées par les signaux des mécanismes physiques correspondants. Une fois terminée, la progression laisse le laboratoire en mode libre.
 
