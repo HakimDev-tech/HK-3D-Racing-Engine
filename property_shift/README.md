@@ -21,7 +21,7 @@ Prototype de jeu de puzzle physique 3D construit avec Godot 4 et GDScript.
 | Réinitialiser | R |
 | Libérer / reprendre la souris | Échap |
 
-La caméra est indépendante de l'orientation du personnage. Le réticule au centre de l'écran indique la direction du rayon. Un objet ciblé est surligné.
+La caméra est indépendante de l'orientation du personnage. Le réticule au centre de l'écran indique la direction du rayon. Un objet expérimental ciblé est surligné ; le HUD indique son nom, sa propriété et l'action disponible. Le rayon s'arrête sur le premier collider rencontré et signale les obstacles.
 
 ## Défis guidés
 
