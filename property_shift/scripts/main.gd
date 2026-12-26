@@ -3,12 +3,22 @@ extends Node3D
 const PLAYER_SCRIPT = preload("res://scripts/player_controller.gd")
 const OBJECT_SCRIPT = preload("res://scripts/physics_object.gd")
 const DEVICE_SCRIPT = preload("res://scripts/property_device.gd")
+const MECHANISM_SCRIPT = preload("res://scripts/gameplay_mechanism.gd")
 
-const CHALLENGES := [
-	{"source": "BounceCube", "target": "TargetCube", "property": "REBON", "instruction": "1/3  Transfère REBON du cube orange vers le cube bleu."},
-	{"source": "GripCube", "target": "BounceCube", "property": "ADHÉRENCE", "instruction": "2/3  Transfère ADHÉRENCE du cube vert vers le cube orange."},
-	{"source": "HeavyCube", "target": "GripCube", "property": "POIDS", "instruction": "3/3  Transfère POIDS du cube violet vers le cube vert."}
-]
+const TOTAL_STAGES := 9
+const TRANSFER_STAGES := {
+	0: {"source": "BounceCube", "target": "TargetCube", "property": "REBON", "instruction": "1/9  Transfère REBON du cube orange vers le cube bleu."},
+	1: {"source": "GripCube", "target": "BounceCube", "property": "ADHÉRENCE", "instruction": "2/9  Transfère ADHÉRENCE du cube vert vers le cube orange."},
+	2: {"source": "HeavyCube", "target": "GripCube", "property": "POIDS", "instruction": "3/9  Transfère POIDS du cube violet vers le cube vert."},
+	3: {"source": "GripCube", "target": "HeavyCube", "property": "POIDS", "instruction": "4/9  Transfère POIDS au cube violet, puis place-le sur la plaque."},
+	5: {"source": "TargetCube", "target": "BounceCube", "property": "REBON", "instruction": "6/9  Transfère REBON au cube orange, puis déclenche le pad."},
+	7: {"source": "GripReserve", "target": "TargetCube", "property": "ADHÉRENCE", "instruction": "8/9  Transfère ADHÉRENCE au cube bleu et stabilise-le sur la rampe."}
+}
+const STAGE_INSTRUCTIONS := {
+	4: "5/9  DÉFI POIDS — place le cube violet chargé sur la plaque de pression.",
+	6: "7/9  DÉFI REBON — fais tomber le cube orange rebondissant sur le pad.",
+	8: "9/9  DÉFI ADHÉRENCE — stabilise le cube bleu sur la rampe."
+}
 
 var _player: CharacterBody3D
 var _device: Node3D
@@ -18,6 +28,8 @@ var _objective_label: Label
 var _target_label: Label
 var _progress_label: Label
 var _challenge_index: int = 0
+var _mechanisms: Array[Node] = []
+var _completed_mechanisms: Dictionary = {}
 var _initial_objects: Array[Dictionary] = []
 var _player_start_position := Vector3(0.0, 0.12, 6.0)
 
@@ -28,6 +40,7 @@ func _ready() -> void:
 	_build_room()
 	_build_player()
 	_build_test_objects()
+	_build_mechanisms()
 	_build_hud()
 
 	_device = _player.get_node("PropertyDevice")
@@ -37,7 +50,7 @@ func _ready() -> void:
 	_device.connect("target_changed", Callable(self, "_on_target_changed"))
 	_player.connect("reset_requested", Callable(self, "_reset_scene"))
 
-	_objective_label.text = CHALLENGES[0]["instruction"]
+	_objective_label.text = _get_stage_instruction()
 	_update_challenge_progress()
 	_status_label.text = "Vise un cube avec le réticule, puis utilise X."
 	print("Property Shift prototype initialized. Renderer: Compatibility.")
@@ -234,6 +247,7 @@ func _build_test_objects() -> void:
 	_create_physics_object("GripCube", Vector3(4.2, 0.75, -2.0), Color(0.16, 0.78, 0.48), 2)
 	_create_physics_object("HeavyCube", Vector3(0.0, 0.75, -5.0), Color(0.55, 0.36, 0.9), 3)
 	_create_physics_object("TargetCube", Vector3(0.0, 0.75, -9.0), Color(0.2, 0.58, 0.86), 0)
+	_create_physics_object("GripReserve", Vector3(8.0, 0.75, 6.0), Color(0.16, 0.78, 0.48), 2)
 
 
 func _create_physics_object(object_name: String, location: Vector3, tint: Color, initial_property: int) -> void:
@@ -292,7 +306,7 @@ func _build_hud() -> void:
 
 	var panel := PanelContainer.new()
 	panel.position = Vector2(18.0, 18.0)
-	panel.custom_minimum_size = Vector2(420.0, 156.0)
+	panel.custom_minimum_size = Vector2(470.0, 174.0)
 	var panel_style := StyleBoxFlat.new()
 	panel_style.bg_color = Color(0.018, 0.032, 0.058, 0.94)
 	panel_style.border_color = Color(0.16, 0.42, 0.58, 0.95)
@@ -322,7 +336,7 @@ func _build_hud() -> void:
 	column.add_child(_objective_label)
 
 	_progress_label = Label.new()
-	_progress_label.text = "PROGRESSION  /  0 SUR 3"
+	_progress_label.text = "PROGRESSION  /  0 SUR 9"
 	_progress_label.add_theme_font_size_override("font_size", 13)
 	_progress_label.add_theme_color_override("font_color", Color(0.45, 0.83, 1.0))
 	column.add_child(_progress_label)
@@ -369,10 +383,10 @@ func _build_hud() -> void:
 func _update_challenge_progress() -> void:
 	if _progress_label == null:
 		return
-	if _challenge_index >= CHALLENGES.size():
-		_progress_label.text = "PROGRESSION  /  3 SUR 3  •  MODE LIBRE"
+	if _challenge_index >= TOTAL_STAGES:
+		_progress_label.text = "PROGRESSION  /  9 SUR 9  •  MODE LIBRE"
 	else:
-		_progress_label.text = "PROGRESSION  /  %d SUR 3" % _challenge_index
+		_progress_label.text = "PROGRESSION  /  %d SUR 9" % _challenge_index
 
 func _on_status_changed(message: String) -> void:
 	_status_label.text = message
@@ -396,26 +410,59 @@ func _on_target_changed(_target_name: String, prompt: String, is_valid: bool) ->
 	_target_label.add_theme_color_override("font_color", Color(0.45, 1.0, 0.68) if is_valid else Color(0.8, 0.86, 0.94))
 
 
-func _on_transfer_completed(source: Node, target: Node, property_label: String) -> void:
-	if _challenge_index < CHALLENGES.size():
-		var challenge: Dictionary = CHALLENGES[_challenge_index]
-		if source.name == challenge["source"] and target.name == challenge["target"] and property_label == challenge["property"]:
-			_challenge_index += 1
-			_update_challenge_progress()
-			if _challenge_index < CHALLENGES.size():
-				_objective_label.text = CHALLENGES[_challenge_index]["instruction"]
-				_status_label.text = "Défi validé. Passe au suivant."
-			else:
-				_objective_label.text = "LABORATOIRE TERMINÉ  /  Les trois défis sont réussis. Expérimente librement."
-				_status_label.text = "Tous les défis sont validés. Teste tes propres combinaisons."
-			return
+func _get_stage_instruction() -> String:
+	if _challenge_index >= TOTAL_STAGES:
+		return "LABORATOIRE TERMINÉ — mode expérimentation libre actif."
+	if TRANSFER_STAGES.has(_challenge_index):
+		return TRANSFER_STAGES[_challenge_index]["instruction"]
+	return STAGE_INSTRUCTIONS.get(_challenge_index, "Continue les essais du laboratoire.")
 
-	_status_label.text = "Transfert effectué. Continue le défi affiché ou expérimente librement."
+
+func _on_transfer_completed(source: Node, target: Node, property_label: String) -> void:
+	if not TRANSFER_STAGES.has(_challenge_index):
+		_status_label.text = "Transfert effectué. L’essai actuel attend une interaction physique."
+		return
+	var challenge: Dictionary = TRANSFER_STAGES[_challenge_index]
+	if source.name == challenge["source"] and target.name == challenge["target"] and property_label == challenge["property"]:
+		_challenge_index += 1
+		_objective_label.text = _get_stage_instruction()
+		_update_challenge_progress()
+		_status_label.text = "Transfert validé. Exploite maintenant la physique."
+	else:
+		_status_label.text = "Transfert effectué, mais il ne correspond pas à l’objectif actuel."
+
+
+func _on_mechanism_activated(mechanism_name: String, feedback: String) -> void:
+	_status_label.text = feedback
+	var expected := ""
+	match _challenge_index:
+		4: expected = "PressurePlate"
+		6: expected = "BounceTrigger"
+		8: expected = "GripStabilityZone"
+	if mechanism_name != expected or _completed_mechanisms.has(mechanism_name):
+		return
+	_completed_mechanisms[mechanism_name] = true
+	_challenge_index += 1
+	_objective_label.text = _get_stage_instruction()
+	_update_challenge_progress()
+	if _challenge_index >= TOTAL_STAGES:
+		_status_label.text = "SÉQUENCE VALIDÉE — les trois mécanismes ont répondu aux propriétés physiques."
+	else:
+		_status_label.text = "Mécanisme validé : %s. Continue." % mechanism_name
+
+
+func _on_mechanism_deactivated(mechanism_name: String) -> void:
+	if _challenge_index < TOTAL_STAGES:
+		_status_label.text = "%s est revenu à l’état initial." % mechanism_name
 
 
 func _reset_scene() -> void:
 	if _device != null:
 		_device.call("reset_device")
+	for mechanism in _mechanisms:
+		if is_instance_valid(mechanism):
+			mechanism.call("reset_mechanism")
+	_completed_mechanisms.clear()
 
 	for entry in _initial_objects:
 		var body: RigidBody3D = entry["node"]
@@ -432,6 +479,6 @@ func _reset_scene() -> void:
 	_player.velocity = Vector3.ZERO
 	_player.rotation = Vector3.ZERO
 	_challenge_index = 0
-	_objective_label.text = CHALLENGES[0]["instruction"]
+	_objective_label.text = _get_stage_instruction()
 	_update_challenge_progress()
 	_status_label.text = "Salle réinitialisée. Reprends le premier défi."
