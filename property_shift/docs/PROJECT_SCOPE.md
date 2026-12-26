@@ -121,3 +121,17 @@ La revue statique vérifie les références de scripts, les noms d'étapes, les 
 - Si la sauvegarde principale est absente ou invalide, le chargement tente la copie de secours sans réinitialiser la scène avant validation complète.
 - Le bouton Continuer n'est activé que si au moins une sauvegarde principale ou de secours passe la validation du format.
 - Une sauvegarde principale invalide n'écrase pas une copie de secours valide lors d'une nouvelle écriture.
+
+
+## Consolidation finale P5
+
+La portée fonctionnelle demeure inchangée : dix étapes, mode expérimentation, trois propriétés, trois mécanismes, appareil de transfert, menus, paramètres et sauvegarde locale.
+
+Corrections de robustesse intégrées :
+
+- La touche Échap depuis le menu Paramètres ouvert en pause revient au menu Pause ; elle ne reprend plus le jeu de façon inattendue.
+- Les sauvegardes nouvellement écrites conservent un instantané booléen de l'état actif des mécanismes PRESSURE, BOUNCE et GRIP_ZONE.
+- À la reprise d'une sauvegarde P5, les mécanismes sont restaurés à leur position canonique active ou inactive, ce qui évite de conserver un état visuel intermédiaire d'une animation interrompue.
+- Le champ d'état des mécanismes reste facultatif lors de la lecture pour préserver la compatibilité avec les sauvegardes version 2 déjà créées. Le numéro de version reste 2 ; aucune migration destructive n'est effectuée.
+
+Cette consolidation ne change ni les contrôles, ni les paramètres physiques des propriétés, ni les conditions de progression. Les tests moteur, les tests gameplay, l'export Windows et les mesures de performance restent des validations externes à exécuter dans Godot sur le PC cible ; ils ne sont pas assimilés à des défauts d'implémentation statiquement vérifiables.
