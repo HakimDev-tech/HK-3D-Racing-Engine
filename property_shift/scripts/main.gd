@@ -541,7 +541,7 @@ func _build_hud() -> void:
 	layer.add_child(_target_label)
 
 	var controls := Label.new()
-	controls.text = "FLÈCHES : déplacer  •  SOURIS : caméra  •  ESPACE : sauter  •  X : absorber / transférer  •  Z : décharger  •  R : reset  •  ÉCHAP : souris"
+	controls.text = "FLÈCHES : déplacer  •  SOURIS : caméra  •  ESPACE : sauter  •  X : absorber / transférer  •  Z : décharger  •  R : reset  •  ÉCHAP : pause / reprendre"
 	controls.position = Vector2(18.0, 680.0)
 	controls.size = Vector2(1240.0, 28.0)
 	controls.add_theme_font_size_override("font_size", 12)
