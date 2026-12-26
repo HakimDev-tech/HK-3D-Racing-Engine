@@ -1039,7 +1039,7 @@ func _save_game() -> void:
 
 
 func _has_save_file() -> bool:
-	return FileAccess.file_exists(SAVE_PATH) or FileAccess.file_exists(SAVE_BACKUP_PATH)
+	return _read_valid_save_payload(SAVE_PATH) != null or _read_valid_save_payload(SAVE_BACKUP_PATH) != null
 
 
 func _read_valid_save_payload(path: String) -> Variant:
