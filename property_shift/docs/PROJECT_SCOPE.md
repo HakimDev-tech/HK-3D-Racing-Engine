@@ -73,3 +73,16 @@ Restaure :
 ## Vérifications
 
 La revue statique vérifie les références de scripts, les noms d'étapes, les connexions de signaux et l'absence de références à l'ancien tableau de défis. Aucun test de moteur n'a pu être lancé dans l'environnement d'édition de cette session. Le lancement Godot, la validation GDScript au runtime, les collisions réelles et la mesure FPS restent non vérifiés ; aucune affirmation de test runtime n'est faite.
+
+
+## Interface, paramètres et sauvegarde P2
+
+- Écran titre avec nouvelle partie, continuer, paramètres et quitter.
+- Menu pause accessible avec Échap ; la simulation est réellement suspendue pendant l’affichage.
+- Paramètres persistants : volume général, sensibilité souris et inversion verticale.
+- Sauvegarde locale versionnée dans `user://property_shift_save.json` : progression, propriétés, transformations et vitesses des objets, état de séquence finale et positions des cibles mobiles.
+- Les préférences sont stockées dans `user://property_shift_settings.cfg`.
+- La sauvegarde est refusée lorsque le noyau transporte une propriété : cela évite de perdre la référence à l’objet source neutralisé et de restaurer un état incohérent.
+- La sauvegarde est actualisée après chaque étape validée et peut être déclenchée depuis le menu pause.
+- Le format de sauvegarde est versionné ; une version inconnue ou un fichier invalide n'est pas chargé.
+- Les contrôles de déplacement restent les flèches, la caméra reste indépendante, X absorbe/transfère, Z décharge et Échap ouvre la pause.
