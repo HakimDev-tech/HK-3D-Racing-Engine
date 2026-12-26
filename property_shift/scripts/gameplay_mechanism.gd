@@ -191,6 +191,29 @@ func _refresh_overlaps() -> void:
 		_on_body_entered(body)
 
 
+func is_active() -> bool:
+	return _is_active
+
+
+func restore_active_state(active: bool) -> void:
+	# Restore a canonical endpoint, not an in-flight tween position captured
+	# halfway through an animation when the player saved the game.
+	if active and not _is_enabled:
+		return
+	if _timer != null:
+		_timer.stop()
+	if _target_tween and _target_tween.is_running():
+		_target_tween.kill()
+	_is_active = active
+	_stable_time = 0.0
+	if is_instance_valid(_target):
+		_target.position = target_active_position if active else target_inactive_position
+	if active and _timer != null and timed_duration > 0.0:
+		_timer.start(timed_duration)
+	if _is_enabled:
+		call_deferred("_refresh_overlaps")
+
+
 func reset_mechanism() -> void:
 	if _timer != null:
 		_timer.stop()
