@@ -421,7 +421,7 @@ P6 est la dernière intervention d’implémentation du périmètre actuel. Elle
 
 - **Contexte des menus :** Échap depuis Paramètres retourne à l’écran titre si les paramètres ont été ouverts depuis le titre, ou au menu Pause s’ils ont été ouverts pendant une partie suspendue.
 - **Cohérence de GRIP_ZONE :** l’activation est retirée si aucun corps admissible n’est suffisamment lent. Un objet qui accélère dans le volume ne maintient plus indéfiniment la porte ouverte.
-- **Validation des sauvegardes :** les identités des objets sont comparées à la liste exacte des objets expérimentaux attendus. Les positions, rotations et vitesses du joueur, des objets et des cibles mobiles sont contrôlées contre des bornes de sécurité, en complément de la validation numérique finie existante. Une donnée hors limites est rejetée avant la restauration.
+- **Validation des sauvegardes :** les identités des objets sont comparées à la liste exacte des objets expérimentaux attendus ; les quatre cibles mobiles sont obligatoires et un instantané P5 présent doit contenir les trois mécanismes. Les positions, rotations et vitesses du joueur, des objets et des cibles mobiles sont contrôlées contre des bornes de sécurité, en complément de la validation numérique finie existante. Une donnée hors limites est rejetée avant la restauration.
 - **Cycle de vie des effets :** le tween de décharge est suivi avec les autres effets temporaires et peut être annulé par le reset de l’appareil.
 
 ### Compatibilité et périmètre
