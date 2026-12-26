@@ -1,65 +1,74 @@
-# Property Shift — prototype jouable P0+
+# Property Shift — périmètre gameplay P1
 
 ## Objectif
 
-Construire un jeu solo 3D d'expérimentation physique. Le joueur absorbe une propriété physique d'un objet et la transfère à un autre à l'aide d'un rayon.
+Jeu solo 3D d'expérimentation physique. Le joueur absorbe une propriété d'un objet et la transfère à un autre. Les propriétés influencent réellement les rigid bodies.
 
-## Contraintes techniques
+## Contraintes
 
-- Budget : 0.
-- Cible initiale : Windows 10 x64.
-- Matériel de référence : Intel Core i3-4130, Intel HD Graphics 4400, 10 Go de RAM.
-- Moteur : Godot 4.x Standard.
-- Renderer : Compatibility.
-- Langage : GDScript.
-- Direction artistique : stylisée low-poly, géométrie simple et matériaux lisibles.
-- Dépendances et assets externes : aucun.
-
-## Boucle d'interaction
-
-1. Orienter la caméra à la souris et placer le réticule sur un objet.
-2. X : absorber la propriété ; l'objet source devient neutre.
-3. Viser un autre objet.
-4. X : transférer la propriété ; la propriété spéciale précédente de la cible est remplacée.
-5. Z : décharger la propriété transportée.
-6. R : réinitialiser la salle et les défis.
+- Godot 4.x Standard, GDScript.
+- Renderer Compatibility.
+- Windows 10 x64, matériel Intel HD Graphics 4400 ciblé.
+- Aucun asset ou service externe obligatoire.
+- Budget nul.
 
 ## Contrôles
 
-- Flèches directionnelles : déplacement relatif à l'orientation horizontale de la caméra.
-- Souris : caméra orbitale indépendante de la rotation du personnage.
-- X : absorber / transférer.
-- Z : décharger.
+- Flèches : déplacement relatif à l'orientation horizontale de la caméra.
+- Souris : caméra indépendante de la rotation du personnage.
 - Espace : saut.
+- X : absorber ou transférer.
+- Z : décharger.
 - R : réinitialiser.
 - Échap : libérer / reprendre la souris.
 
-## Propriétés
+Le joueur peut pousser les rigid bodies. La force d'interaction est appliquée à partir de la vitesse de déplacement prévue et la masse de l'objet détermine sa réponse.
 
-- Rebond : restitution physique élevée.
-- Adhérence : friction et amortissement élevés.
-- Poids : masse augmentée.
-- Neutre : comportement standard.
+## Modèle physique
 
-Chaque propriété dispose d'une couleur, d'un anneau et d'un noyau lumineux. La cible visée est surlignée. Le rayon et son point d'impact changent de couleur selon la propriété transportée.
+| Propriété | Effet |
+|---|---|
+| Neutre | Masse 1, friction et restitution standard |
+| REBON | Restitution 0,92, friction réduite |
+| ADHÉRENCE | Friction maximale, amortissement linéaire et angulaire élevés |
+| POIDS | Masse 8, amortissement réduit |
 
-## Défis guidés
+Le changement de propriété remplace les paramètres physiques précédents. Le reset arrête les feedbacks transitoires, remet l'échelle et la propriété initiales, puis restaure position et vélocités.
 
+## Progression
+
+Neuf étapes ordonnées :
 1. Transférer REBON de BounceCube vers TargetCube.
 2. Transférer ADHÉRENCE de GripCube vers BounceCube.
 3. Transférer POIDS de HeavyCube vers GripCube.
+4. Transférer POIDS de GripCube vers HeavyCube.
+5. Placer HeavyCube sur PressurePlate : seuil de masse requis, ouverture de PressureDoor.
+6. Transférer REBON de TargetCube vers BounceCube.
+7. Déclencher BounceTrigger avec BounceCube en mouvement : impulsion et plateforme temporisée.
+8. Transférer ADHÉRENCE de GripReserve vers TargetCube.
+9. Stabiliser TargetCube dans GripStabilityZone : vitesse sous le seuil pendant la durée requise, ouverture de GripGate.
 
-Les défis vérifient la source, la cible et la propriété attendues. Une fois terminés, le laboratoire passe en expérimentation libre. Le reset restaure positions, propriétés et progression.
+La validation des étapes de transfert vérifie la source, la cible et la propriété. Les étapes de mécanismes sont validées par les signaux des mécanismes physiques correspondants. Une fois terminée, la progression laisse le laboratoire en mode libre.
 
-## Validation requise sur le PC cible
+## Mécanismes
 
-- Le projet s'ouvre avec le renderer Compatibility.
-- Les flèches déplacent le personnage sans faire tourner la caméra.
-- La souris contrôle la caméra.
-- Le réticule, le surlignage et le rayon indiquent la cible.
-- X absorbe et transfère ; Z décharge.
-- Les trois défis se valident dans l'ordre.
-- R restaure l'état initial.
-- Mesurer les FPS et vérifier une expérience stable sur Intel HD 4400.
+Le script gameplay_mechanism.gd fournit trois modes :
+- PRESSURE : propriété requise et masse minimale, désactivation quand l'objet quitte la zone.
+- BOUNCE : propriété requise et vitesse verticale minimale, impulsion vers le haut, désactivation temporisée.
+- GRIP_ZONE : propriété requise et vitesse totale inférieure au seuil pendant une durée.
 
-Les changements visuels restent géométriques et sans post-traitement coûteux. Les performances ne sont pas considérées comme validées avant mesure réelle.
+Les mécanismes contrôlent des AnimatableBody3D animés sur le tick physique. Leur activation est synchronisée avec la progression. En mode libre, tous restent activables.
+
+## Reset
+
+Restaure :
+- noyau et appareil ;
+- effets énergétiques temporaires ;
+- objets : position, rotation, vitesses, échelle, feedback et propriétés ;
+- mécanismes et cibles mobiles ;
+- progression ;
+- position, vitesse et orientation du joueur/caméra.
+
+## Vérifications
+
+La revue statique vérifie les références de scripts, les noms d'étapes, les connexions de signaux et l'absence de références à l'ancien tableau de défis. Aucun test de moteur n'a pu être lancé dans l'environnement d'édition de cette session. Le lancement Godot, la validation GDScript au runtime, les collisions réelles et la mesure FPS restent non vérifiés ; aucune affirmation de test runtime n'est faite.
