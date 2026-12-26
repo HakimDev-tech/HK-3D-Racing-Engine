@@ -1,7 +1,7 @@
 # PROPERTY SHIFT — MASTER ROADMAP
-## Feuille de route maîtresse d'implémentation, de validation et de réalisation — clôture P6
+## Feuille de route maîtresse d'implémentation, de validation et de réalisation — clôture P7
 
-**Version :** 1.1 · **Branche :** `rebuild/property-shift` · **Projet :** `property_shift/`  
+**Version :** 1.2 · **Branche :** `rebuild/property-shift` · **Projet :** `property_shift/`  
 **Moteur :** Godot 4.x Standard / GDScript · **Cible :** Windows 10 x64 · **Budget :** 0
 
 ---
@@ -436,3 +436,29 @@ P6 est la dernière intervention d’implémentation du périmètre actuel. Elle
 La revue P6 comprend une inspection des scripts, de la scène principale, de la configuration Godot et des documents. Les corrections sont couvertes par les nouveaux scénarios G-24 à G-27 du plan de test. Ces scénarios restent marqués non exécutés en runtime. L’environnement d’édition ne dispose pas d’un moteur Godot utilisable : aucune compilation GDScript, aucun import headless, aucune session de jeu, aucun export Windows et aucune mesure de performance matérielle ne sont revendiqués.
 
 P6 est close côté implémentation et publication lorsque le commit distant et le périmètre du diff sont vérifiés. La certification runtime reste explicitement distincte et ne peut être déduite de la seule inspection du dépôt.
+
+
+---
+
+## 5. P7 — Finalisation et clôture définitive
+
+**État :** clôturée côté implémentation et publication sur `rebuild/property-shift`.
+
+### Audit final
+
+La revue P7 a réinspecté les six scripts GDScript, la scène principale, la configuration Godot et les documents de référence. Les responsabilités restent réparties entre orchestration du laboratoire (`main.gd`), contrôleur joueur, appareil de transfert, objets physiques et mécanismes. La scène principale est construite par code ; elle ne référence qu'un script externe dans son fichier .tscn.
+
+Les contrôles ont porté sur les interactions, le cycle de vie des effets et tweens, les transitions titre/pause/paramètres, les entrées AZERTY, les mécanismes, les états de progression, la sauvegarde v2, le renderer Compatibility et les contraintes de performance. Aucun changement visuel, audio ou physique n'a été effectué sans défaut statique suffisamment démontré.
+
+### Correction P7 publiée
+
+La validation des sauvegardes vérifie maintenant la cohérence croisée entre :
+- l'index de progression et les mécanismes déclarés terminés ;
+- la séquence finale et le stade courant, en préservant le cas transitoire légitime où le troisième mécanisme vient d'être activé avant le passage immédiat à l'étape terminée ;
+- les mécanismes actifs et ceux que la progression autorise à activer avant l'épreuve finale.
+
+Le format reste **v2**. Le champ `active_mechanisms` demeure facultatif pour les anciennes sauvegardes v2. Aucune donnée utilisateur n'est migrée ou supprimée par cette correction.
+
+### Clôture
+
+P0 à P6 sont conservées comme historique. P7 est la dernière phase d'implémentation prévue ; aucune P8 n'est définie. La clôture porte sur le code inspecté, la correction P7, la documentation et la publication Git. Elle ne prétend pas certifier le comportement runtime, l'export ou les performances sur Intel HD Graphics 4400 : ces résultats nécessitent une exécution sur la machine cible et sont suivis dans le plan de tests.
