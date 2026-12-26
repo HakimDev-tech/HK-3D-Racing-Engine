@@ -27,6 +27,7 @@ var _energy_core_material: StandardMaterial3D
 var _core_pulse_tween: Tween
 var _energy_orb_mesh: SphereMesh
 var _effect_tweens: Array[Tween] = []
+var _temporary_effects: Array[Node3D] = []
 
 
 func _ready() -> void:
@@ -187,6 +188,10 @@ func reset_device() -> void:
 		if tween != null and tween.is_running():
 			tween.kill()
 	_effect_tweens.clear()
+	for effect in _temporary_effects:
+		if is_instance_valid(effect):
+			effect.queue_free()
+	_temporary_effects.clear()
 	_clear_carried_state()
 	_set_core_state(PROPERTY_NONE)
 	_set_highlight(null)
@@ -215,11 +220,14 @@ func _play_energy_travel(from_position: Vector3, to_position: Vector3, tint: Col
 	material.emission = tint
 	material.emission_energy_multiplier = 3.5
 	orb.material_override = material
+	_temporary_effects.append(orb)
+	orb.tree_exited.connect(func() -> void: _temporary_effects.erase(orb))
 	get_tree().current_scene.add_child(orb)
 	orb.global_position = from_position
 	orb.scale = Vector3.ONE * 0.65
 	var tween := create_tween()
 	_effect_tweens.append(tween)
+	tween.finished.connect(func() -> void: _effect_tweens.erase(tween))
 	tween.set_parallel(true)
 	tween.tween_property(orb, "global_position", to_position, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	tween.tween_property(orb, "scale", Vector3.ONE * 1.35, duration * 0.55)
@@ -240,6 +248,8 @@ func _play_discharge_effect(position: Vector3, tint: Color) -> void:
 	material.emission = tint
 	material.emission_energy_multiplier = 4.0
 	orb.material_override = material
+	_temporary_effects.append(orb)
+	orb.tree_exited.connect(func() -> void: _temporary_effects.erase(orb))
 	get_tree().current_scene.add_child(orb)
 	orb.global_position = position
 	var tween := create_tween().set_parallel(true)
