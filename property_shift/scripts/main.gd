@@ -850,6 +850,9 @@ func _on_pause_toggle_requested() -> void:
 func _show_pause_menu() -> void:
 	if not _game_started:
 		return
+	# Stop any gameplay one-shot before suspending the simulation.
+	if _audio_player != null:
+		_audio_player.stop()
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var column := _show_menu_shell("Pause", "La simulation est suspendue.")
