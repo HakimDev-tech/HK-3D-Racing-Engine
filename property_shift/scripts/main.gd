@@ -1125,7 +1125,7 @@ func _is_valid_save_payload(payload: Variant) -> bool:
 		var object_name := str(state.get("name", ""))
 		if object_name.is_empty() or seen.has(object_name):
 			return false
-		if get_node_or_null(NodePath(object_name)) is not RigidBody3D:
+		if not (get_node_or_null(NodePath(object_name)) is RigidBody3D):
 			return false
 		seen[object_name] = true
 		if not _is_valid_vector_data(state.get("position", null)):
