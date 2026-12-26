@@ -120,7 +120,7 @@ La revue P6 corrige trois défauts de cohérence et de robustesse sans modifier 
 
 - Échap depuis les Paramètres ouverts à l’écran titre revient désormais à l’écran titre ; depuis une partie en pause, il revient au menu Pause.
 - Une zone ADHÉRENCE se désactive si l’objet qui l’active cesse d’être stable, même s’il reste physiquement dans la zone.
-- La validation des sauvegardes version 2 vérifie désormais les identités exactes des objets attendus et des bornes physiques plausibles pour les positions, rotations et vitesses. Les fichiers invalides sont rejetés avant toute restauration. Le format v2 et la compatibilité des anciennes sauvegardes sont conservés.
+- La validation des sauvegardes version 2 vérifie désormais les identités exactes des objets attendus, présence complète des quatre cibles mobiles et de l’instantané des trois mécanismes lorsqu’il est fourni, ainsi que des bornes physiques plausibles pour les positions, rotations et vitesses. Les fichiers invalides sont rejetés avant toute restauration. Le format v2 et la compatibilité des anciennes sauvegardes sont conservés.
 - Les tweens de décharge sont suivis et arrêtés lors du reset de l’appareil, comme les autres effets temporaires.
 
 Les contrôles statiques P6 et les scénarios supplémentaires G-24 à G-27 sont consignés dans [docs/TEST_PLAN.md](docs/TEST_PLAN.md). Aucun import Godot, test runtime, export Windows ou relevé FPS n’est revendiqué : ces validations restent non exécutées dans l’environnement de cette intervention.
