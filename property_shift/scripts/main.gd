@@ -16,6 +16,7 @@ var _status_label: Label
 var _property_label: Label
 var _objective_label: Label
 var _target_label: Label
+var _progress_label: Label
 var _challenge_index: int = 0
 var _initial_objects: Array[Dictionary] = []
 var _player_start_position := Vector3(0.0, 0.12, 6.0)
@@ -308,6 +309,15 @@ func _build_hud() -> void:
 	controls.add_theme_font_size_override("font_size", 12)
 	controls.add_theme_color_override("font_color", Color(0.72, 0.8, 0.9))
 	layer.add_child(controls)
+
+
+func _update_challenge_progress() -> void:
+\tif _progress_label == null:
+\t\treturn
+\tif _challenge_index >= CHALLENGES.size():
+\t\t_progress_label.text = "PROGRESSION  /  3 SUR 3  •  MODE LIBRE"
+\telse:
+\t\t_progress_label.text = "PROGRESSION  /  %d SUR 3" % _challenge_index
 
 
 func _on_status_changed(message: String) -> void:
