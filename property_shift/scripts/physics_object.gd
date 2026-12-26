@@ -37,7 +37,7 @@ func get_property_label() -> String:
 func apply_property(value: int) -> void:
 	if value < PropertyType.NONE or value > PropertyType.HEAVY:
 		return
-	_property = value as PropertyType
+	_property = value
 	_apply_physics()
 	_update_visual()
 
