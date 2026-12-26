@@ -10,7 +10,7 @@ var _status_label: Label
 var _property_label: Label
 var _objective_label: Label
 var _initial_objects: Array[Dictionary] = []
-var _player_start_position := Vector3(0.0, 0.12, 8.0)
+var _player_start_position := Vector3(0.0, 0.12, 6.0)
 
 
 func _ready() -> void:
@@ -109,7 +109,7 @@ func _build_player() -> void:
 	var pivot := Node3D.new()
 	pivot.name = "CameraPivot"
 	pivot.position.y = 1.45
-	pivot.rotation.x = deg_to_rad(-10.0)
+	pivot.rotation.x = deg_to_rad(-3.0)
 	_player.add_child(pivot)
 
 	var spring := SpringArm3D.new()

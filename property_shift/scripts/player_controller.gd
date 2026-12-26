@@ -27,7 +27,7 @@ func _physics_process(delta: float) -> void:
 
 	var input_axis := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var local_direction := Vector3(input_axis.x, 0.0, input_axis.y)
-	var direction := Basis(Vector3.UP, _camera_pivot.rotation.y) * local_direction
+	var direction := Basis(Vector3.UP, _camera_pivot.global_rotation.y) * local_direction
 	direction.y = 0.0
 	direction = direction.normalized()
 
