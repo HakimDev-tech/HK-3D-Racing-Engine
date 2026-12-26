@@ -16,7 +16,7 @@ var _gravity: float = 9.8
 
 func _ready() -> void:
 	_gravity = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
-	# Keep camera yaw independent from the character's facing direction.
+	# The camera is a world-space rig: turning the character never turns the camera.
 	_camera_pivot.top_level = true
 	_camera_pivot.global_position = global_position + Vector3(0.0, 1.45, 0.0)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -44,8 +44,13 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, 0.0, acceleration * delta)
 
 	move_and_slide()
-	# Follow the player without inheriting its yaw rotation.
 	_camera_pivot.global_position = global_position + Vector3(0.0, 1.45, 0.0)
+
+	# Keyboard-only interaction: X absorbs/transfers, Z discards the carried property.
+	if Input.is_action_just_pressed("interact"):
+		_device.call("interact", _camera, self)
+	if Input.is_action_just_pressed("cancel_transfer"):
+		_device.call("cancel_transfer")
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -61,15 +66,4 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_R:
 			reset_requested.emit()
-			get_viewport().set_input_as_handled()
-
-	if event is InputEventMouseButton and event.pressed:
-		if event.button_index == MOUSE_BUTTON_LEFT:
-			if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
-				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-			else:
-				_device.call("interact", _camera, self)
-			get_viewport().set_input_as_handled()
-		elif event.button_index == MOUSE_BUTTON_RIGHT:
-			_device.call("cancel_transfer")
 			get_viewport().set_input_as_handled()
