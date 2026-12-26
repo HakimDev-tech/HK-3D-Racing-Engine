@@ -760,6 +760,7 @@ func _add_menu_button(column: VBoxContainer, caption: String, callback: Callable
 
 
 func _show_title_menu() -> void:
+	_game_started = false
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var column := _show_menu_shell("Property Shift", "LABORATOIRE DE PHYSIQUE  /  Une propriété. Deux objets. De nouvelles possibilités.")
