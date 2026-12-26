@@ -1,0 +1,393 @@
+# PROPERTY SHIFT — MASTER ROADMAP
+## Feuille de route maîtresse d'implémentation, de validation et de réalisation
+
+**Version :** 1.0 · **Branche :** `rebuild/property-shift` · **Projet :** `property_shift/`  
+**Moteur :** Godot 4.x Standard / GDScript · **Cible :** Windows 10 x64 · **Budget :** 0
+
+---
+
+## 0. Vision et règles de pilotage
+
+### Vision
+**Property Shift** est un jeu solo 3D de puzzle et d'expérimentation physique. Le joueur utilise un appareil pour absorber une propriété physique d'un objet, puis la transférer à un autre. Le plaisir vient de la compréhension intuitive des propriétés, de leurs effets visibles, de la découverte de solutions et des conséquences physiques inattendues.
+
+L'identité du jeu ne doit pas devenir un jeu de course générique ni une démonstration technique sans boucle ludique. La mécanique de transfert doit produire des situations amusantes et encourager l'expérimentation.
+
+### Priorité absolue
+1. Plaisir et lisibilité de la boucle de jeu.
+2. Contrôles précis et feedback immédiat.
+3. Stabilité et performances sur le PC cible.
+4. Variété de puzzles et possibilités d'expérimentation.
+5. Finition visuelle, audio et confort.
+6. Partage et retours de joueurs.
+7. Commercialisation éventuelle seulement si le jeu est déjà amusant et suscite un intérêt réel.
+
+La commercialisation n'est pas un objectif de conception immédiat. Elle ne doit jamais justifier de sacrifier le gameplay.
+
+### Principes non négociables
+- Prototype jouable avant systèmes complexes.
+- Le code écrit n'est pas une fonctionnalité validée : il faut l'exécuter et la tester.
+- Ne pas ajouter de mécanique sans bénéfice ludique explicite.
+- Ne pas multiplier les propriétés avant validation des trois premières.
+- Pas de boutique, monnaie, monétisation ou progression artificielle au prototype.
+- Pas de photoréalisme ni d'effets coûteux.
+- Concevoir pour le matériel réel le plus faible.
+- Aucun achat ou abonnement obligatoire ; aucune dépendance en ligne.
+- Préserver l'ancien projet C++ du dépôt. Le jeu vit dans `property_shift/` sur sa branche dédiée.
+
+### Méthode
+**Concevoir → implémenter → lancer → jouer → observer → mesurer → corriger → documenter.**  
+Chaque phase se termine par un critère de sortie vérifiable. En cas d'échec : corriger, simplifier ou abandonner avant d'élargir le périmètre.
+
+---
+
+## 1. Contexte technique et contraintes
+
+### Matériel de référence
+| Élément | Configuration |
+|---|---|
+| CPU | Intel Core i3-4130 |
+| GPU | Intel HD Graphics 4400 |
+| RAM | 10 Go |
+| OS | Windows 10 Pro 22H2, 64 bits |
+| Pilote observé | Intel 20.19.15.5126 |
+| Résolution initiale | 1280 × 720 |
+| Cible de fluidité | 30 FPS minimum, à mesurer |
+
+Le seuil de 30 FPS est un objectif de validation, pas une performance garantie ou déjà mesurée. Toute mesure doit préciser la résolution, la scène et la configuration.
+
+### Stack retenue
+- Godot 4.x Standard, GDScript ; version exacte confirmée dans l'éditeur.
+- Renderer **Compatibility** pour la compatibilité avec Intel HD 4400.
+- Blender facultatif, uniquement si des modèles dédiés deviennent nécessaires.
+- Git/GitHub pour le versionnement.
+- VS Code et Git Bash sont déjà installés.
+- La première salle est générée par code ; aucun asset externe n'est requis.
+- Tout asset externe futur doit être gratuit et sa licence vérifiée.
+
+### Budget graphique
+Privilégier meshes simples, matériaux StandardMaterial3D, peu de lumières, ombres désactivées au départ, textures modestes, réutilisation des ressources et géométrie modulaire. Éviter au départ SSAO, SSR, GI coûteuse, volumétrie, shaders complexes, grandes scènes ouvertes, transparences nombreuses et trop de corps physiques actifs.
+
+---
+
+## 2. Concept et règles du gameplay
+
+### Boucle fondamentale
+1. Le joueur vise un objet compatible avec le réticule central.
+2. **X** absorbe sa propriété ; la source devient neutre.
+3. Le joueur vise un autre objet compatible.
+4. **X** transfère la propriété ; la propriété spéciale existante de la cible est remplacée.
+5. **Z** décharge la propriété transportée ; la source reste neutre.
+6. **R** réinitialise la salle, les objets, les vitesses, l'énergie et la progression.
+
+Une seule propriété est transportée à la fois. Une source absorbée ne peut pas être sa propre cible.
+
+### Propriétés initiales
+| État | Couleur indicative | Effet attendu | Paramètres |
+|---|---|---|---|
+| Neutre | Bleu/gris | Comportement standard | Valeurs de base |
+| REBON | Orange | Rebond plus important | Restitution élevée |
+| ADHÉRENCE | Vert | Accroche au sol et arrêt plus rapide | Friction et amortissement élevés |
+| POIDS | Violet | Objet nettement plus lourd | Masse augmentée |
+
+Les paramètres physiques actuels sont provisoires. Ils doivent être équilibrés en jeu : une valeur extrême n'est pas nécessairement amusante. ADHÉRENCE ne signifie pas escalade murale ; POIDS ne doit pas rendre l'objet inutilisable ; REBON doit rester maîtrisable.
+
+### Cas limites obligatoires
+- Objet neutre : absorption refusée avec explication.
+- Cible non compatible ou hors portée : opération refusée.
+- Cible masquée par un obstacle : aucun transfert à travers le mur.
+- Cible identique à la source : transfert refusé.
+- Cible ayant déjà une propriété : remplacement propre.
+- Z sans propriété transportée : aucun changement, message informatif.
+- Objet supprimé/invalide pendant une opération : annulation propre.
+- Reset : restaurer positions, rotations, propriétés, vitesses, état transporté, surlignage et progression.
+- Définir des couches de collision explicites pour monde, joueur et objets interactifs.
+
+---
+
+## 3. Contrôles, caméra et ciblage
+
+### Contrôles de référence
+| Action | Contrôle |
+|---|---|
+| Avancer / reculer | Flèches haut / bas |
+| Déplacement latéral | Flèches gauche / droite |
+| Orienter la caméra | Souris |
+| Sauter | Espace |
+| Absorber / transférer | X |
+| Décharger | Z |
+| Reset | R |
+| Libérer / reprendre la souris | Échap |
+
+Les commandes doivent être centralisées dans InputMap et identiques dans le jeu, le HUD et la documentation. Ne plus afficher d'anciennes instructions WASD ou clic gauche/droit.
+
+### Caméra
+- Caméra troisième personne orbitale.
+- Souris : rotation horizontale et verticale du pivot.
+- Le personnage peut tourner vers sa direction de déplacement, mais ne doit pas entraîner une rotation parasite de la caméra.
+- Déplacement relatif à l'orientation horizontale de la caméra.
+- Inclinaison verticale bornée.
+- SpringArm pour limiter les pénétrations dans la géométrie.
+- Souris capturée au lancement ; Échap libère et permet de reprendre le contrôle.
+
+Tester les déplacements dans toutes les orientations de caméra, notamment le mouvement latéral et le changement rapide de direction.
+
+### Feedback de visée
+- Réticule central permanent.
+- Rayon énergétique visible, terminé au point d'impact.
+- Point d'impact lumineux.
+- Cible compatible surlignée et/ou pulsante.
+- Texte contextuel près du réticule : objet visé et action possible.
+- Couleur du rayon liée à la propriété transportée.
+- Messages distincts : cible valide, cible neutre, source absorbée, absence de cible, hors portée et obstacle.
+
+Le ciblage est une exigence P0, pas un embellissement facultatif.
+
+---
+
+## 4. Phases de réalisation et critères de sortie
+
+Les phases sont séquentielles. Ne pas passer à la suivante si les critères de sortie de la phase courante échouent.
+
+### Phase 0 — Fondations
+**Objectif :** projet propre, versionné et lançable.
+
+Travail : projet Godot autonome dans `property_shift/`, scène principale, scripts séparés, renderer Compatibility, configuration fenêtre/gravité, README et périmètre, branche dédiée, aucun service payant.
+
+**État :** structure créée ; première scène lancée et observée dans Godot 4.8 Compatibility.  
+**Sortie :** projet importé depuis le dépôt, lancé sans erreur bloquante.
+
+### Phase 1 — Prototype mécanique P0
+**Objectif :** valider absorption et transfert.
+
+Travail : CharacterBody3D, caméra third-person/SpringArm, déplacement, saut, souris, appareil, raycast, quatre objets physiques, trois propriétés, absorption, transfert, remplacement, décharge, rayon, feedback, reset et HUD.
+
+**État :** code initial implémenté ; une capture en exécution confirme que la salle, le personnage, les objets et le HUD s'affichent. Les contrôles et interactions de la dernière révision doivent être retestés.  
+**Sortie :** commandes correctes, caméra indépendante, ciblage fiable, transfert déterministe, pas de transfert à travers un obstacle, reset reproductible, aucune erreur bloquante.
+
+### Phase 2 — Onboarding et défis
+**Objectif :** comprendre le jeu en quelques minutes sans explication orale.
+
+Défis :
+1. REBON : `BounceCube → TargetCube`.
+2. ADHÉRENCE : `GripCube → BounceCube`.
+3. POIDS : `HeavyCube → GripCube`.
+
+Travail : objectifs HUD, validation uniquement si source + propriété + cible sont exactes, feedback d'erreur, progression, mode libre après le troisième défi, reset au premier défi, aide de commandes.
+
+**État :** système et validation source/cible/propriété implémentés dans le dernier lot ; validation manuelle en attente.  
+**Sortie :** nouveau joueur comprend la visée et le transfert ; aucune fausse validation ; erreurs explicites ; mode libre accessible.
+
+### Phase 3 — Validation du plaisir (vertical slice)
+**Objectif :** déterminer si le cœur du jeu est réellement amusant.
+
+Organiser des sessions de 3 à 5 minutes. Observer sans donner immédiatement les solutions. Mesurer le temps de compréhension, les erreurs de ciblage, les essais spontanés et l'envie de recommencer. Ajuster masse, friction, restitution, tailles et positions. Supprimer les règles confuses.
+
+Questions : le joueur comprend-il sa cible ? Le résultat du transfert est-il perceptible ? Les propriétés se distinguent-elles ? Le joueur expérimente-t-il après les défis ? A-t-il envie d'essayer d'autres combinaisons ?
+
+**Sortie :** testeurs comprennent la boucle, terminent les défis sans assistance constante et continuent volontairement à expérimenter. Sinon, corriger le gameplay avant tout nouveau contenu.
+
+### Phase 4 — Robustesse et architecture
+**Objectif :** fiabiliser avant d'élargir.
+
+Travail : séparer contrôleur, caméra, appareil, objets, propriétés, défis, HUD et salle ; remplacer nombres/chaînes magiques par enums, constantes et données typées ; centraliser définitions des propriétés (nom, couleur, description, paramètres) ; centraliser règles de ciblage/transfert ; définir couches de collision ; traiter références invalides et durée de vie des objets ; rendre le reset déterministe ; tester les états limites ; isoler la progression du HUD ; ajouter tests de logique quand cela est raisonnable.
+
+Architecture cible indicative, à adopter progressivement :
+- `scenes/` : scènes principales et composants.
+- `scripts/player/` : contrôleur et caméra.
+- `scripts/device/` : ciblage et transfert.
+- `scripts/objects/` : objets et propriétés.
+- `scripts/gameplay/` : salle, défis et progression.
+- `scripts/ui/` : HUD et menus.
+- `resources/` : définitions de propriétés et défis.
+- `tests/` : scénarios et tests de règles.
+
+Ne pas sur-architecturer un prototype de petite taille.  
+**Sortie :** règles métier isolées, cas limites traités, changements locaux sans régression.
+
+### Phase 5 — Optimisation et compatibilité
+**Objectif :** expérience stable sur la machine de référence.
+
+Mesurer FPS au repos, en déplacement et pendant les interactions, à 1280×720 puis à d'autres résolutions si pertinent. Tester plusieurs corps physiques et plusieurs minutes de jeu. Mesurer mémoire, chargements, saccades. Réduire ombres, transparences, géométrie et mises à jour inutiles ; éviter allocations répétées dans les boucles fréquentes.
+
+Consigner configuration, pilote, résolution, FPS moyen/minimum observé, nombre d'objets actifs et ressenti.
+
+**Sortie :** objectif initial de 30 FPS minimum atteint dans le scénario de référence, sans défaut bloquant. Si non atteint, optimiser avant d'ajouter des effets.
+
+### Phase 6 — Direction artistique
+**Objectif :** identité visuelle forte sans nuire à la lisibilité.
+
+Direction : low-poly stylisé, laboratoire compact et expérimental, palette cohérente cyan/bleu pour appareil/neutre, orange pour rebond, vert pour adhérence, violet pour poids. Silhouette du joueur reconnaissable, objets simples avec noyau/anneau/étiquette, décors guidant le regard.
+
+Travail : mini-charte (palette, matériaux, échelle, typographie), amélioration personnage/appareil/salle, animations discrètes, modèles Blender seulement si valeur ajoutée réelle, contraste suffisant et signification non dépendante uniquement de la couleur.
+
+**Sortie :** propriétés identifiables rapidement, identité cohérente, performances maintenues.
+
+### Phase 7 — Audio
+**Objectif :** renforcer la compréhension.
+
+Sons distincts d'absorption, transfert, décharge, cible invalide et réussite. Ambiance légère facultative et désactivable. Volume réglable. Sons originaux ou assets libres avec licences vérifiées.
+
+**Sortie :** audio utile, non intrusif et cohérent.
+
+### Phase 8 — Variété de puzzles
+**Objectif :** profondeur sans complexité gratuite.
+
+Ordre : salles courtes avec trois propriétés ; rampes, plateformes et obstacles simples ; défis à plusieurs transferts ; solutions alternatives ; objectifs facultatifs ; bac à sable ; sauvegarde locale uniquement lorsque le contenu la justifie.
+
+Chaque salle doit introduire une décision distincte : timing, ordre des transferts, masse, rebond, adhérence, trajectoire ou interaction. Ne pas produire plusieurs salles qui ne font que déplacer les mêmes cubes.
+
+**Sortie :** chaque salle propose une situation nouvelle sans imposer une règle nouvelle à chaque fois.
+
+### Phase 9 — Mécaniques exploratoires futures
+Les idées discutées ne font PAS partie du P0. Elles restent en attente jusqu'à validation du cœur de jeu.
+
+| Piste | Idée | Statut |
+|---|---|---|
+| Magnétisme directionnel | Attraction/répulsion et direction de l'influence | Prototype isolé ultérieur |
+| Monde pliable | Modifier localement géométrie ou connexions spatiales | Recherche exploratoire |
+| Réseau élastique | Relier objets par contraintes physiques | À évaluer |
+| Morphologie adaptative | Modifier forme/dimensions d'un objet | À évaluer |
+| Contrôle temporel local | Modifier la vitesse du temps dans une zone | Recherche exploratoire |
+
+Chaque piste doit d'abord être démontrée dans une scène isolée, avec interaction compréhensible et coût de performance acceptable. Intégrer seulement si elle apporte un plaisir nouveau et mesurable.
+
+### Phase 10 — Finition et distribution
+**Objectif :** version Windows autonome partageable.
+
+Travail : menu principal, pause, réglages graphiques/audio, sensibilité souris, résolution, aide et remappage si justifiés, lisibilité/accessibilité, crédits/licences, export Windows x86_64, test sur PC sans éditeur Godot, vérification des fichiers et sauvegardes, versionnement et notes de version.
+
+**Sortie :** export autonome fonctionnel, commandes documentées, aucune dépendance de développement.
+
+### Phase 11 — Partage et décision
+Partager une build gratuite à un petit groupe. Donner une consigne neutre, recueillir problèmes de compréhension, bugs et moments amusants, prioriser les observations plutôt que les demandes isolées. Publier des itérations. Décider ensuite si le jeu mérite plus de contenu, une démo publique ou une étude commerciale. La monétisation reste postérieure à la preuve d'intérêt.
+
+---
+
+## 5. Gestion Git et documentation
+
+### Branches
+- `main` : branche stable/historique.
+- `rebuild/property-shift` : développement du nouveau jeu.
+- `prototype/property-shift-p0` : expérimentation historique à préserver.
+
+Ne pas écraser ou mélanger les anciens travaux sans décision explicite.
+
+### Commits
+Préfixes : `feat:`, `fix:`, `refactor:`, `perf:`, `docs:`, `test:`. Un commit doit correspondre à un changement cohérent et testable.
+
+Après chaque lot : inspecter les fichiers, vérifier chemins et références Godot, lancer le jeu, lire Output, tester le scénario, documenter le résultat.
+
+### Documents à maintenir
+- `README.md` : ouverture, contrôles et aperçu.
+- `docs/PROJECT_SCOPE.md` : périmètre et contraintes.
+- `docs/MASTER_ROADMAP.md` : vision, phases, priorités et critères.
+- `docs/TEST_PLAN.md` : scénarios et résultats de test.
+- `CHANGELOG.md` : changements notables à partir des versions distribuables.
+
+---
+
+## 6. Plan de validation détaillé
+
+### Tests fonctionnels P0
+| ID | Scénario | Résultat attendu |
+|---|---|---|
+| F-01 | Lancer Compatibility | Salle visible, pas de crash |
+| F-02 | Utiliser les quatre flèches | Déplacement dans les quatre directions |
+| F-03 | Déplacer la souris | Caméra orbitale |
+| F-04 | Déplacement latéral | Pas de rotation caméra parasite |
+| F-05 | Sauter | Saut puis retour au sol |
+| F-06 | Viser un cube | Réticule, rayon et surlignage cohérents |
+| F-07 | Viser à travers un mur | Aucun ciblage derrière l'obstacle |
+| F-08 | X sur source valide | Source neutre, propriété transportée |
+| F-09 | X sur seconde cible | Propriété transférée |
+| F-10 | Reviser la source | Transfert refusé |
+| F-11 | Absorber un objet neutre | Refus expliqué |
+| F-12 | Z sans énergie | Aucun changement, message |
+| F-13 | Z avec énergie | Décharge, source reste neutre |
+| F-14 | Cible déjà spéciale | Ancienne propriété remplacée |
+| F-15 | R | Salle, objets, énergie et défi restaurés |
+| F-16 | Échap puis reprise | Souris libérée puis recapturée |
+| F-17 | Trois défis | Progression exacte, puis mode libre |
+
+### Tests physiques
+- Comparer rebond neutre/REBON.
+- Comparer glissement neutre/ADHÉRENCE.
+- Comparer déplacement/collision neutre/POIDS.
+- Vérifier qu'une propriété n'affecte pas les autres objets.
+- Vérifier reset sans vitesse résiduelle.
+- Tester collisions simultanées et proximité des murs.
+- Vérifier absence de traversée du sol/obstacles dans les cas normaux.
+
+### Tests de performance
+Mesurer repos, déplacement et interactions pendant plusieurs minutes. Noter résolution, FPS moyen et minimum observé, saccades, mémoire et nombre d'objets actifs. Ne jamais publier un chiffre sans contexte de mesure.
+
+### Test utilisateur
+Pour chaque testeur, relever : compréhension sans explication, temps jusqu'au premier ciblage et transfert, erreurs de visée, défi le plus difficile, expérimentations spontanées, envie de rejouer et raison précise. Le signal de réussite principal est l'expérimentation volontaire après les défis.
+
+---
+
+## 7. Prochaine séquence de travail — priorité stricte
+
+### P0-A — Vérifier contrôles et interactions
+Récupérer la dernière version de la branche, lancer Godot 4.x Compatibility, tester flèches, souris, indépendance caméra/personnage, Échap, X, Z, rayon, réticule et surlignage. Corriger toute erreur Output avant de continuer.
+
+### P0-B — Valider les propriétés
+Tester séparément REBON, ADHÉRENCE et POIDS. Ajuster les paramètres si les différences ne sont pas évidentes. Vérifier collisions et reset.
+
+### P0-C — Valider les défis
+Tester les trois combinaisons attendues, puis essayer volontairement de valider avec mauvaise source, mauvaise propriété et mauvaise cible. Vérifier progression et reset.
+
+### P0-D — Mesurer les performances
+Mesurer sur le PC de référence. Corriger toute baisse avant d'ajouter des détails.
+
+### P0-E — Tester le plaisir
+Faire jouer une personne sans lui expliquer les solutions. Observer compréhension, réussite et expérimentation. Décider ensuite de l'ajout de contenu.
+
+**Ne pas démarrer de nouvelle mécanique, de menu complexe ou de refonte artistique majeure avant P0-A à P0-E.**
+
+---
+
+## 8. Définition de « terminé »
+
+Une tâche est terminée uniquement si :
+- code intégré dans la bonne branche ;
+- projet ouvert dans la version Godot cible ;
+- scénario exécuté ;
+- erreurs et avertissements importants traités ;
+- comportement attendu observé ;
+- documentation cohérente ;
+- budget et performances respectés.
+
+Une fonctionnalité non testée porte le statut **implémentée — validation en attente**, jamais « terminée ».
+
+---
+
+## 9. État de référence au moment de la rédaction
+
+| Élément | Statut honnête |
+|---|---|
+| Dossier Godot dans le dépôt | Créé |
+| Salle de laboratoire générée par code | Implémentée |
+| Renderer Compatibility | Configuré |
+| Personnage et caméra troisième personne | Implémentés ; indépendance à retester après modification |
+| Flèches / souris / Espace / X / Z / R / Échap | Implémentés dans le dernier lot ; tests complets en attente |
+| Trois propriétés | Implémentées ; équilibre à tester |
+| Rayon, réticule et feedback | Implémentés dans le dernier lot ; validation en attente |
+| Trois défis | Implémentés dans le dernier lot ; validation en attente |
+| Reset | Implémenté ; cas limites en attente |
+| Premier rendu dans Godot | Observé sur capture fournie |
+| Tests complets du gameplay | Non confirmés |
+| FPS mesurés sur PC cible | Non mesurés |
+| Plaisir validé par testeurs | Non évalué |
+| Export Windows autonome | Non réalisé |
+
+Mettre ce tableau à jour à chaque jalon. Il constitue la référence de statut et empêche de déclarer une réussite non vérifiée.
+
+---
+
+## 10. Décision directrice
+
+**La réussite de Property Shift ne se mesure pas à sa taille, au nombre de systèmes ou au niveau de détail graphique. Elle se mesure à la qualité de son interaction centrale : viser, absorber, transférer, observer le résultat et avoir envie d'essayer autre chose.**
+
+Tant que cette boucle n'est pas convaincante, le projet doit rester petit, rapide à lancer, facile à modifier et agréable à tester.
