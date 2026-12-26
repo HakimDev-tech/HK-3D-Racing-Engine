@@ -1,0 +1,26 @@
+; Property Shift — fresh Godot project
+; Target: Windows 10, Intel HD Graphics 4400, low-end desktop hardware.
+
+config_version=5
+
+[application]
+config/name="Property Shift"
+run/main_scene="res://scenes/main.tscn"
+config/description="A stylized 3D physics experimentation game."
+
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/size/window_width_override=1280
+window/size/window_height_override=720
+window/size/resizable=true
+window/stretch/mode="canvas_items"
+
+[physics]
+3d/default_gravity=9.8
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/default_filters/use_nearest_mipmap_filter=false
+environment/defaults/default_clear_color=Color(0.035, 0.055, 0.085, 1)

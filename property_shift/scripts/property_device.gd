@@ -1,0 +1,145 @@
+extends Node3D
+
+signal status_changed(message: String)
+signal property_changed(property_label: String)
+signal transfer_completed(target: Node, property_label: String)
+
+const MAX_DISTANCE: float = 16.0
+const PROPERTY_NONE: int = 0
+
+var _carried_property: int = PROPERTY_NONE
+var _source_instance_id: int = 0
+var _beam_instance: MeshInstance3D
+var _beam_mesh: ImmediateMesh
+var _beam_material: StandardMaterial3D
+
+
+func _ready() -> void:
+	_beam_mesh = ImmediateMesh.new()
+	_beam_instance = MeshInstance3D.new()
+	_beam_instance.mesh = _beam_mesh
+	_beam_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_beam_instance)
+
+	_beam_material = StandardMaterial3D.new()
+	_beam_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_beam_material.albedo_color = Color(0.25, 0.8, 1.0)
+	_beam_material.emission_enabled = true
+	_beam_material.emission = Color(0.18, 0.7, 1.0)
+	_beam_material.emission_energy_multiplier = 1.6
+
+
+func _process(_delta: float) -> void:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null or _beam_mesh == null:
+		return
+
+	var player := get_parent() as PhysicsBody3D
+	var ray := _cast_ray(camera, player)
+	var endpoint: Vector3 = ray.position if not ray.is_empty() else camera.project_ray_origin(get_viewport().get_visible_rect().size * 0.5) + camera.project_ray_normal(get_viewport().get_visible_rect().size * 0.5) * MAX_DISTANCE
+	var origin := camera.project_ray_origin(get_viewport().get_visible_rect().size * 0.5)
+
+	_beam_material.emission = _get_beam_color()
+	_beam_material.albedo_color = _get_beam_color()
+	_beam_mesh.clear_surfaces()
+	_beam_mesh.surface_begin(Mesh.PRIMITIVE_LINES, _beam_material)
+	_beam_mesh.surface_add_vertex(_beam_instance.to_local(origin))
+	_beam_mesh.surface_add_vertex(_beam_instance.to_local(endpoint))
+	_beam_mesh.surface_end()
+	_beam_instance.visible = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+
+
+func interact(camera: Camera3D, player: Node3D) -> void:
+	var hit := _cast_ray(camera, player)
+	if hit.is_empty():
+		status_changed.emit("Aucune cible détectée. Vise un cube lumineux.")
+		return
+
+	var target: Object = hit.get("collider")
+	if target == null or not target is RigidBody3D or not target.is_in_group("shiftable"):
+		status_changed.emit("Cette surface ne peut pas recevoir de propriété.")
+		return
+
+	var target_id := target.get_instance_id()
+	if _carried_property == PROPERTY_NONE:
+		var target_property := int(target.get("property_type"))
+		if target_property == PROPERTY_NONE:
+			status_changed.emit("Cet objet est neutre. Cherche un cube lumineux.")
+			return
+
+		_carried_property = target_property
+		_source_instance_id = target_id
+		target.call("set_property", PROPERTY_NONE)
+		var label := _property_to_label(_carried_property)
+		property_changed.emit(label)
+		status_changed.emit("Propriété " + label + " absorbée. Vise une autre cible.")
+		return
+
+	if target_id == _source_instance_id:
+		status_changed.emit("Choisis un autre objet pour transférer cette propriété.")
+		return
+
+	var transferred_label := _property_to_label(_carried_property)
+	target.call("set_property", _carried_property)
+	_carried_property = PROPERTY_NONE
+	_source_instance_id = 0
+	property_changed.emit("AUCUNE")
+	transfer_completed.emit(target as Node, transferred_label)
+	status_changed.emit(transferred_label + " transféré vers " + target.name + ".")
+
+
+func cancel_transfer() -> void:
+	if _carried_property == PROPERTY_NONE:
+		status_changed.emit("Aucune propriété transportée.")
+		return
+
+	var discarded_label := _property_to_label(_carried_property)
+	_carried_property = PROPERTY_NONE
+	_source_instance_id = 0
+	property_changed.emit("AUCUNE")
+	status_changed.emit(discarded_label + " déchargé. La source reste neutre.")
+
+
+func reset_device() -> void:
+	_carried_property = PROPERTY_NONE
+	_source_instance_id = 0
+	property_changed.emit("AUCUNE")
+
+
+func _cast_ray(camera: Camera3D, player: Node3D) -> Dictionary:
+	if camera == null:
+		return {}
+
+	var viewport_center := get_viewport().get_visible_rect().size * 0.5
+	var ray_origin := camera.project_ray_origin(viewport_center)
+	var ray_direction := camera.project_ray_normal(viewport_center)
+	var query := PhysicsRayQueryParameters3D.create(ray_origin, ray_origin + ray_direction * MAX_DISTANCE)
+	query.collision_mask = 1
+	query.collide_with_areas = false
+	if player is CollisionObject3D:
+		query.exclude = [player.get_rid()]
+	return camera.get_world_3d().direct_space_state.intersect_ray(query)
+
+
+func _property_to_label(property_value: int) -> String:
+	match property_value:
+		1:
+			return "REBON"
+		2:
+			return "ADHÉRENCE"
+		3:
+			return "POIDS"
+		_:
+			return "AUCUNE"
+
+
+func _get_beam_color() -> Color:
+	match _carried_property:
+		1:
+			return Color(1.0, 0.58, 0.18)
+		2:
+			return Color(0.22, 0.95, 0.58)
+		3:
+			return Color(0.72, 0.48, 1.0)
+		_:
+			return Color(0.25, 0.8, 1.0)
