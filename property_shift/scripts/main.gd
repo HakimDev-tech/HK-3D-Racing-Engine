@@ -4,6 +4,7 @@ const PLAYER_SCRIPT = preload("res://scripts/player_controller.gd")
 const OBJECT_SCRIPT = preload("res://scripts/physics_object.gd")
 const DEVICE_SCRIPT = preload("res://scripts/property_device.gd")
 const MECHANISM_SCRIPT = preload("res://scripts/gameplay_mechanism.gd")
+const MENU_INPUT_SCRIPT = preload("res://scripts/menu_input.gd")
 
 const TOTAL_STAGES := 10
 const TRANSFER_STAGES := {
@@ -686,6 +687,12 @@ func _build_frontend() -> void:
 	_frontend_layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	_frontend_layer.layer = 20
 	add_child(_frontend_layer)
+	var input_router := Node.new()
+	input_router.name = "MenuInputRouter"
+	input_router.set_script(MENU_INPUT_SCRIPT)
+	input_router.process_mode = Node.PROCESS_MODE_ALWAYS
+	input_router.connect("pause_toggle_requested", Callable(self, "_on_pause_toggle_requested"))
+	_frontend_layer.add_child(input_router)
 	_frontend_root = Control.new()
 	_frontend_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_frontend_root.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -766,6 +773,15 @@ func _show_title_menu() -> void:
 	footer.add_theme_font_size_override("font_size", 11)
 	footer.add_theme_color_override("font_color", Color(0.58, 0.7, 0.82))
 	column.add_child(footer)
+
+
+func _on_pause_toggle_requested() -> void:
+	if not _game_started:
+		return
+	if get_tree().paused:
+		_resume_game()
+	else:
+		_show_pause_menu()
 
 
 func _show_pause_menu() -> void:
