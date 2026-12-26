@@ -63,7 +63,31 @@ func configure(object_name: String, tint: Color, initial_property: int) -> void:
 	label.modulate = Color(0.82, 0.91, 1.0)
 	add_child(label)
 
+	# A small luminous core makes each property readable even at a distance.
+	var core := MeshInstance3D.new()
+	var core_mesh := SphereMesh.new()
+	core_mesh.radius = 0.105
+	core_mesh.height = 0.21
+	core.mesh = core_mesh
+	core.position = Vector3(0.0, 0.52, 0.0)
+	var core_material := StandardMaterial3D.new()
+	core_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	core_material.emission_enabled = true
+	core_material.emission_energy_multiplier = 1.35
+	core_material.albedo_color = Color(0.55, 0.9, 1.0)
+	core_material.emission = Color(0.55, 0.9, 1.0)
+	core.material_override = core_material
+	add_child(core)
+
 	set_property(initial_property)
+
+
+func _process(_delta: float) -> void:
+	if _is_targeted:
+		var pulse := 1.0 + 0.055 * sin(float(Time.get_ticks_msec()) * 0.008)
+		_ring.scale = Vector3.ONE * pulse
+	else:
+		_ring.scale = Vector3.ONE
 
 
 func set_targeted(value: bool) -> void:
@@ -101,7 +125,7 @@ func set_property(next_property: int) -> void:
 func get_property_label() -> String:
 	match property_type:
 		ShiftProperty.BOUNCE:
-			return "REBOUND"
+			return "REBON"
 		ShiftProperty.GRIP:
 			return "ADHÉRENCE"
 		ShiftProperty.HEAVY:
