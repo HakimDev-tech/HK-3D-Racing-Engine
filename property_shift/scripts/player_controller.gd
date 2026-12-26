@@ -16,6 +16,9 @@ var _gravity: float = 9.8
 
 func _ready() -> void:
 	_gravity = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
+	# Keep camera yaw independent from the character's facing direction.
+	_camera_pivot.top_level = true
+	_camera_pivot.global_position = global_position + Vector3(0.0, 1.45, 0.0)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -41,6 +44,8 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, 0.0, acceleration * delta)
 
 	move_and_slide()
+	# Follow the player without inheriting its yaw rotation.
+	_camera_pivot.global_position = global_position + Vector3(0.0, 1.45, 0.0)
 
 
 func _unhandled_input(event: InputEvent) -> void:
