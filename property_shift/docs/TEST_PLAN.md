@@ -107,7 +107,7 @@ Le périmètre P5 est clos côté implémentation. Les scénarios non exécutés
 |---|---|---|---|
 | G-24 | Depuis l’écran titre, ouvrir Paramètres puis presser Échap | Retour à l’écran titre ; aucune partie n’est démarrée | Non exécuté en runtime ; branche de navigation inspectée |
 | G-25 | Activer GRIP_ZONE avec un objet lent, puis lui faire dépasser le seuil sans le sortir de la zone | Le mécanisme se désactive et la porte revient à son état inactif | Non exécuté en runtime ; condition de désactivation inspectée |
-| G-26 | Charger une sauvegarde v2 contenant une identité d’objet inattendue ou des vecteurs hors limites | Sauvegarde rejetée avant toute modification de la scène ; sauvegarde valide de secours préservée | Non exécuté en runtime ; validation statique inspectée |
+| G-26 | Charger une sauvegarde v2 contenant une identité d’objet inattendue, cible mobile manquante, instantané P5 incomplet ou vecteurs hors limites | Sauvegarde rejetée avant toute modification de la scène ; sauvegarde valide de secours préservée | Non exécuté en runtime ; validation statique inspectée |
 | G-27 | Déclencher une décharge puis réinitialiser immédiatement l’appareil | Le tween et l’effet temporaire sont annulés sans référence active résiduelle | Non exécuté en runtime ; cycle de vie du tween inspecté |
 
 ## Résultats de la consolidation P6
