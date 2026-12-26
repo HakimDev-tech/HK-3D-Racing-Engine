@@ -20,7 +20,7 @@ Jeu solo 3D d'expérimentation physique. Le joueur absorbe une propriété d'un 
 - X : absorber ou transférer.
 - Z : décharger.
 - R : réinitialiser.
-- Échap : libérer / reprendre la souris.
+- Échap : ouvrir le menu pause en jeu.
 
 Le joueur peut pousser les rigid bodies. La force d'interaction est appliquée à partir de la vitesse de déplacement prévue et la masse de l'objet détermine sa réponse.
 
