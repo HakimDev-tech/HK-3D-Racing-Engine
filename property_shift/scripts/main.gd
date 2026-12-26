@@ -35,6 +35,7 @@ var _mechanisms: Array[Node] = []
 var _completed_mechanisms: Dictionary = {}
 var _final_sequence: Dictionary = {}
 var _final_gate: AnimatableBody3D
+var _final_gate_tween: Tween
 var _initial_objects: Array[Dictionary] = []
 var _player_start_position := Vector3(0.0, 0.12, 6.0)
 
@@ -557,9 +558,11 @@ func _on_mechanism_activated(mechanism_name: String, feedback: String) -> void:
 			_update_challenge_progress()
 			_update_mechanism_availability()
 			if is_instance_valid(_final_gate):
-				var gate_tween := create_tween()
-				gate_tween.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-				gate_tween.tween_property(_final_gate, "position", Vector3(0.0, 7.5, -9.5), 0.65)
+				if _final_gate_tween and _final_gate_tween.is_running():
+					_final_gate_tween.kill()
+				_final_gate_tween = create_tween()
+				_final_gate_tween.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+				_final_gate_tween.tween_property(_final_gate, "position", Vector3(0.0, 7.5, -9.5), 0.65)
 			_status_label.text = "ÉPREUVE FINALE VALIDÉE — sortie ouverte."
 		return
 	var expected := ""
@@ -589,6 +592,8 @@ func _start_final_challenge() -> void:
 		if is_instance_valid(mechanism):
 			mechanism.call("reset_mechanism")
 			mechanism.call("set_enabled", true)
+	if _final_gate_tween and _final_gate_tween.is_running():
+		_final_gate_tween.kill()
 	if is_instance_valid(_final_gate):
 		_final_gate.position = Vector3(0.0, 2.5, -9.5)
 	_objective_label.text = _get_stage_instruction()
@@ -624,6 +629,8 @@ func _reset_scene() -> void:
 			mechanism.call("reset_mechanism")
 	_completed_mechanisms.clear()
 	_final_sequence.clear()
+	if _final_gate_tween and _final_gate_tween.is_running():
+		_final_gate_tween.kill()
 	if is_instance_valid(_final_gate):
 		_final_gate.position = Vector3(0.0, 2.5, -9.5)
 
