@@ -36,7 +36,7 @@ Une seule propriété peut être transportée. X absorbe ou transfère selon l'�
 
 ## Progression guidée
 
-La progression contient neuf étapes : trois transferts d'introduction, un transfert de poids suivi d'une plaque de pression, un transfert de rebond suivi d'un déclencheur de pad, puis un transfert d'adhérence suivi d'une zone de stabilisation. La réussite des mécanismes dépend de la propriété portée et des conditions physiques observées, pas seulement de la position du joueur.
+La progression comprend dix étapes : trois transferts d'introduction, un transfert de poids suivi d'une plaque de pression, un transfert de rebond suivi d'un déclencheur temporisé, un transfert d'adhérence suivi d'une zone de stabilisation, puis une épreuve finale qui exige de réactiver les trois mécanismes pour ouvrir la sortie. La réussite dépend de la propriété portée et des conditions physiques observées, pas seulement de la position du joueur.
 
 Les mécanismes sont réutilisables et comprennent :
 - plaque de pression avec seuil de masse ;
