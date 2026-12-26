@@ -844,12 +844,15 @@ func _show_title_menu() -> void:
 
 
 func _on_pause_toggle_requested() -> void:
-	if not _game_started:
-		return
-	# Escape inside Settings returns to the previous pause context instead of
-	# unexpectedly resuming gameplay behind a dismissed settings panel.
+	# Settings can be opened from either the title screen or a paused game.
+	# Escape must return to that context instead of leaving the user stranded.
 	if _menu_mode == "Paramètres":
-		_show_pause_menu()
+		if _game_started:
+			_show_pause_menu()
+		else:
+			_show_title_menu()
+		return
+	if not _game_started:
 		return
 	if get_tree().paused:
 		_resume_game()
@@ -1202,12 +1205,15 @@ func _is_valid_save_payload(payload: Variant) -> bool:
 		return false
 	if not player_state is Dictionary or not moving is Dictionary or not active_mechanisms is Dictionary:
 		return false
-	if not _is_valid_vector_data(player_state.get("position", null)):
+	if not _is_bounded_vector_data(player_state.get("position", null), Vector3(-11.5, -1.0, -11.5), Vector3(11.5, 18.0, 11.5)):
 		return false
-	if not _is_valid_vector_data(player_state.get("rotation", null)):
+	if not _is_bounded_vector_data(player_state.get("rotation", null), Vector3.ONE * -1000.0, Vector3.ONE * 1000.0):
 		return false
-	if not _is_valid_vector_data(player_state.get("camera_rotation", null)):
+	if not _is_bounded_vector_data(player_state.get("camera_rotation", null), Vector3(-1.0, -100000.0, -0.1), Vector3(0.5, 100000.0, 0.1)):
 		return false
+	var expected_names: Dictionary = {}
+	for entry in _initial_objects:
+		expected_names[str(entry["node"].name)] = true
 	var seen: Dictionary = {}
 	for state in objects:
 		if not state is Dictionary:
@@ -1216,18 +1222,18 @@ func _is_valid_save_payload(payload: Variant) -> bool:
 		if typeof(object_name_value) != TYPE_STRING:
 			return false
 		var object_name := str(object_name_value)
-		if object_name.is_empty() or seen.has(object_name):
+		if object_name.is_empty() or seen.has(object_name) or not expected_names.has(object_name):
 			return false
 		if not (get_node_or_null(NodePath(object_name)) is RigidBody3D):
 			return false
 		seen[object_name] = true
-		if not _is_valid_vector_data(state.get("position", null)):
+		if not _is_bounded_vector_data(state.get("position", null), Vector3(-15.0, -2.0, -15.0), Vector3(15.0, 30.0, 15.0)):
 			return false
-		if not _is_valid_vector_data(state.get("rotation", null)):
+		if not _is_bounded_vector_data(state.get("rotation", null), Vector3.ONE * -10000.0, Vector3.ONE * 10000.0):
 			return false
-		if not _is_valid_vector_data(state.get("linear_velocity", null)):
+		if not _is_bounded_vector_data(state.get("linear_velocity", null), Vector3.ONE * -100.0, Vector3.ONE * 100.0):
 			return false
-		if not _is_valid_vector_data(state.get("angular_velocity", null)):
+		if not _is_bounded_vector_data(state.get("angular_velocity", null), Vector3.ONE * -100.0, Vector3.ONE * 100.0):
 			return false
 		var property_data: Variant = state.get("property", null)
 		if typeof(property_data) != TYPE_INT:
@@ -1248,7 +1254,7 @@ func _is_valid_save_payload(payload: Variant) -> bool:
 	for target_name in moving.keys():
 		if not [ "PressureDoor", "BounceLift", "GripGate", "FinalGate" ].has(str(target_name)):
 			return false
-		if not _is_valid_vector_data(moving[target_name]):
+		if not _is_bounded_vector_data(moving[target_name], Vector3(-20.0, -1.0, -20.0), Vector3(20.0, 15.0, 20.0)):
 			return false
 	for mechanism_name in active_mechanisms.keys():
 		if not [ "PressurePlate", "BounceTrigger", "GripStabilityZone" ].has(str(mechanism_name)):
@@ -1265,6 +1271,16 @@ func _is_valid_vector_data(value: Variant) -> bool:
 		if typeof(component) != TYPE_INT and typeof(component) != TYPE_FLOAT:
 			return false
 		if not is_finite(float(component)):
+			return false
+	return true
+
+
+func _is_bounded_vector_data(value: Variant, minimum: Vector3, maximum: Vector3) -> bool:
+	if not _is_valid_vector_data(value):
+		return false
+	for axis in range(3):
+		var component := float(value[axis])
+		if component < minimum[axis] or component > maximum[axis]:
 			return false
 	return true
 
