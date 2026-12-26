@@ -1272,6 +1272,46 @@ func _is_valid_save_payload(payload: Variant) -> bool:
 			return false
 		if typeof(active_mechanisms[mechanism_name]) != TYPE_BOOL:
 			return false
+
+	# Cross-check progression against the mechanism history. These combinations
+	# are the only states produced by the normal ten-stage progression flow.
+	var expected_completed: Dictionary = {}
+	if stage >= 5 and stage <= 8:
+		expected_completed["PressurePlate"] = true
+	if stage >= 7 and stage <= 8:
+		expected_completed["BounceTrigger"] = true
+	if completed.size() != expected_completed.size():
+		return false
+	for mechanism_name in expected_completed.keys():
+		if not completed.has(mechanism_name):
+			return false
+
+	# The final sequence is populated only during stage 10's preparation
+	# challenge (index 9), then must contain all three mechanisms at completion.
+	if stage < 9 and not final_state.is_empty():
+		return false
+	if stage == 9 and final_state.size() >= 3:
+		return false
+	if stage == TOTAL_STAGES and final_state.size() != 3:
+		return false
+	if stage == TOTAL_STAGES:
+		for required_mechanism in [ "PressurePlate", "BounceTrigger", "GripStabilityZone" ]:
+			if not final_state.has(required_mechanism):
+				return false
+
+	# A mechanism disabled by the current progression cannot legitimately be
+	# active in a P5/P6 snapshot. Older v2 saves omit this optional snapshot.
+	if payload.has("active_mechanisms") and stage < 9:
+		for mechanism_name in active_mechanisms.keys():
+			if not bool(active_mechanisms[mechanism_name]):
+				continue
+			var enabled_by_progress := false
+			if stage >= 4 and mechanism_name == "PressurePlate":
+				enabled_by_progress = true
+			if stage >= 6 and stage <= 8 and mechanism_name == "BounceTrigger":
+				enabled_by_progress = true
+			if not enabled_by_progress:
+				return false
 	return seen.size() == _initial_objects.size()
 
 
