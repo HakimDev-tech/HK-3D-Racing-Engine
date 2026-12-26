@@ -55,7 +55,8 @@ Le HUD affiche l'objectif, la progression, la propriété portée, la cible et l
 
 - `scenes/main.tscn` : scène principale.
 - `scripts/main.gd` : construction du laboratoire, HUD, progression et audio procédural.
-- `scripts/player_controller.gd` : déplacement, caméra, interaction physique avec les objets.\n- `scripts/menu_input.gd` : gestion globale de la touche Échap, y compris lorsque la simulation est en pause.
+- `scripts/player_controller.gd` : déplacement, caméra, interaction physique avec les objets.
+- `scripts/menu_input.gd` : gestion globale de la touche Échap, y compris lorsque la simulation est en pause.
 - `scripts/physics_object.gd` : propriétés physiques, apparence et reset déterministe.
 - `scripts/property_device.gd` : ciblage, absorption, transfert, décharge et feedbacks.
 - `scripts/gameplay_mechanism.gd` : plaques, déclencheurs, zones de stabilité, portes et plateformes.
