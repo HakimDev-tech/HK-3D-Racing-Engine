@@ -24,6 +24,7 @@ var _last_prompt := ""
 var _last_target_valid := false
 var _energy_core: MeshInstance3D
 var _energy_core_material: StandardMaterial3D
+var _core_pulse_tween: Tween
 var _energy_orb_mesh: SphereMesh
 var _effect_tweens: Array[Tween] = []
 
@@ -240,19 +241,19 @@ func _set_core_state(property_id: int) -> void:
 		return
 	var active := property_id != PROPERTY_NONE
 	_energy_core.visible = active
+	if _core_pulse_tween and _core_pulse_tween.is_running():
+		_core_pulse_tween.kill()
 	if not is_instance_valid(_energy_core_material):
 		return
 	var tint := _get_property_color(property_id)
 	_energy_core_material.albedo_color = tint
 	_energy_core_material.emission = tint
 	_energy_core_material.emission_energy_multiplier = 3.8 if active else 0.0
+	_energy_core.scale = Vector3.ONE
 	if active:
-		_energy_core.scale = Vector3.ONE * 1.0
-		var pulse := create_tween().set_loops()
-		pulse.tween_property(_energy_core, "scale", Vector3.ONE * 1.18, 0.55)
-		pulse.tween_property(_energy_core, "scale", Vector3.ONE, 0.55)
-	else:
-		_energy_core.scale = Vector3.ONE
+		_core_pulse_tween = create_tween().set_loops()
+		_core_pulse_tween.tween_property(_energy_core, "scale", Vector3.ONE * 1.18, 0.55)
+		_core_pulse_tween.tween_property(_energy_core, "scale", Vector3.ONE, 0.55)
 
 
 func _clear_carried_state() -> void:
