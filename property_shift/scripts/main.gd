@@ -386,13 +386,13 @@ func _build_hud() -> void:
 	panel.add_child(column)
 
 	var title := Label.new()
-	title.text = "PROPERTY SHIFT  /  LABORATOIRE 01"
+	title.text = "PROPERTY SHIFT  /  CENTRE D’ESSAIS"
 	title.add_theme_font_size_override("font_size", 19)
 	title.add_theme_color_override("font_color", Color(0.45, 0.83, 1.0))
 	column.add_child(title)
 
 	_objective_label = Label.new()
-	_objective_label.text = CHALLENGES[0]["instruction"]
+	_objective_label.text = _get_stage_instruction()
 	_objective_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_objective_label.add_theme_font_size_override("font_size", 14)
 	column.add_child(_objective_label)
@@ -476,8 +476,8 @@ func _get_stage_instruction() -> String:
 	if _challenge_index >= TOTAL_STAGES:
 		return "LABORATOIRE TERMINÉ — mode expérimentation libre actif."
 	if TRANSFER_STAGES.has(_challenge_index):
-		return TRANSFER_STAGES[_challenge_index]["instruction"]
-	return STAGE_INSTRUCTIONS.get(_challenge_index, "Continue les essais du laboratoire.")
+		return str(TRANSFER_STAGES[_challenge_index]["instruction"])
+	return str(STAGE_INSTRUCTIONS.get(_challenge_index, "Continue les essais du laboratoire."))
 
 
 func _on_transfer_completed(source: Node, target: Node, property_label: String) -> void:
@@ -524,7 +524,7 @@ func _update_mechanism_availability() -> void:
 	for mechanism in _mechanisms:
 		if not is_instance_valid(mechanism):
 			continue
-		var enabled := mechanism.name == expected or _completed_mechanisms.has(mechanism.name)
+		var enabled := _challenge_index >= TOTAL_STAGES or mechanism.name == expected or _completed_mechanisms.has(mechanism.name)
 		mechanism.call("set_enabled", enabled)
 
 
