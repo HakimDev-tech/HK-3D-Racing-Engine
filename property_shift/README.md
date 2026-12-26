@@ -29,7 +29,7 @@ La caméra est indépendante de l'orientation du personnage. Le réticule au cen
 2. Transférer ADHÉRENCE de GripCube vers BounceCube.
 3. Transférer POIDS de HeavyCube vers GripCube.
 
-Après les trois défis, le laboratoire reste ouvert pour l'expérimentation libre. R restaure les objets et recommence la séquence.
+Après les trois défis, le laboratoire reste ouvert pour l'expérimentation libre. R restaure les objets, leurs vitesses et propriétés, l'appareil, la cible et la progression.
 
 ## Structure
 
@@ -41,4 +41,4 @@ Après les trois défis, le laboratoire reste ouvert pour l'expérimentation lib
 
 ## Notes techniques
 
-La salle et les objets sont construits par code : aucun asset externe n'est requis. Le renderer Compatibility et les effets géométriques légers visent le matériel ancien. Les performances et le comportement doivent encore être validés sur le PC cible ; aucun objectif de FPS n'est considéré comme atteint avant mesure.
+La salle et les objets sont construits par code : aucun asset externe n'est requis. Le renderer Compatibility et les effets géométriques légers visent le matériel ancien. Les propriétés sont appliquées via PhysicsMaterial et les paramètres de masse/amortissement des RigidBody3D. Les transferts valident la cible au moment de l'action, refusent les objets neutres à l'absorption, la source d'origine et les obstacles. Les performances et le comportement doivent encore être validés sur le PC cible ; aucun objectif de FPS n'est considéré comme atteint avant mesure.
