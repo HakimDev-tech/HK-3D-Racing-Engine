@@ -1,7 +1,7 @@
 # PROPERTY SHIFT — MASTER ROADMAP
-## Feuille de route maîtresse d'implémentation, de validation et de réalisation
+## Feuille de route maîtresse d'implémentation, de validation et de réalisation — clôture P5
 
-**Version :** 1.0 · **Branche :** `rebuild/property-shift` · **Projet :** `property_shift/`  
+**Version :** 1.1 · **Branche :** `rebuild/property-shift` · **Projet :** `property_shift/`  
 **Moteur :** Godot 4.x Standard / GDScript · **Cible :** Windows 10 x64 · **Budget :** 0
 
 ---
@@ -371,9 +371,9 @@ Une fonctionnalité non testée porte le statut **implémentée — validation e
 | Mécanismes PRESSURE / BOUNCE / GRIP_ZONE | Implémentés ; interactions physiques non testées dans cette session |
 | Progression | Dix étapes déclarées dans `main.gd` |
 | Menus, pause et paramètres | Implémentés ; navigation runtime non testée |
-| Sauvegarde versionnée | Implémentée ; écriture temporaire, copie de secours et récupération ajoutées en P4 ; tests runtime en attente |
+| Sauvegarde versionnée | Implémentée ; écriture temporaire, copie de secours, récupération et instantané des mécanismes en P4/P5 ; compatibilité du format 2 conservée ; tests runtime en attente |
 | Environnement procédural, audio et profils graphiques | Implémentés dans le code ; rendu et audio non mesurés |
-| Revue statique de la branche | Effectuée ; fichiers et chemins contrôlés, aucune fonction dupliquée détectée dans `main.gd` |
+| Revue statique de la branche | Revue P5 des scripts, scènes, configuration, contrôles de menu et chemins de sauvegarde ; aucune duplication détectée dans les fonctions contrôlées |
 | Validation GDScript par Godot | Non exécutée dans l'environnement de cette session |
 | Import headless et tests runtime | Non exécutés |
 | Tests de progression et de physique | Non exécutés |
@@ -389,3 +389,23 @@ Ce tableau distingue explicitement la présence du code, la vérification statiq
 **La réussite de Property Shift ne se mesure pas à sa taille, au nombre de systèmes ou au niveau de détail graphique. Elle se mesure à la qualité de son interaction centrale : viser, absorber, transférer, observer le résultat et avoir envie d'essayer autre chose.**
 
 Tant que cette boucle n'est pas convaincante, le projet doit rester petit, rapide à lancer, facile à modifier et agréable à tester.
+
+
+---
+
+## 11. P5 — Intervention finale de consolidation et clôture
+
+P5 est la dernière intervention d'implémentation dans le périmètre actuel de Property Shift. Elle ne crée pas de nouveau système de gameplay et ne modifie pas le concept, les dix étapes, les trois propriétés, les trois mécanismes, les contrôles ou les profils graphiques.
+
+### Corrections livrées
+
+- **Navigation des menus :** Échap depuis Paramètres, lorsque ces paramètres ont été ouverts pendant une partie en pause, revient au menu Pause. La simulation ne reprend plus derrière l'écran de paramètres.
+- **Persistance des mécanismes :** les nouvelles sauvegardes version 2 contiennent le booléen d'activation des mécanismes. Au chargement, les cibles animées sont replacées sur leur position active ou inactive canonique, au lieu de conserver un point arbitraire d'une animation sauvegardée en cours.
+- **Compatibilité :** le champ active_mechanisms est facultatif à la lecture. Les anciennes sauvegardes version 2 restent donc lisibles ; aucun incrément de version ni migration destructive n'est introduit.
+- **Validation :** la présence du code et les contrôles statiques sont consignés séparément des tests qui nécessitent le moteur ou la machine cible.
+
+### État de clôture
+
+L'implémentation dans le périmètre convenu est consolidée et publiée. Cela ne constitue pas une certification runtime : aucun import headless, lancement du jeu, test physique, export Windows ou relevé FPS ne peut être déclaré sans exécution effective dans Godot et sur le matériel concerné.
+
+Les scénarios du plan de test restent une procédure de validation de livraison à exécuter sur la machine cible, et non une phase d'implémentation supplémentaire. Les performances à 1280 × 720 et l'objectif de 30 FPS restent non mesurés. Aucun travail P6 n'est défini ou ouvert.
