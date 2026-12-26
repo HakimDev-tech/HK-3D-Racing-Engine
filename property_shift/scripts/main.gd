@@ -31,6 +31,9 @@ var _target_label: Label
 var _progress_label: Label
 var _audio_player: AudioStreamPlayer
 var _audio_streams: Dictionary = {}
+var _world_environment: WorldEnvironment
+var _environment_resource: Environment
+var _sun_light: DirectionalLight3D
 var _challenge_index: int = 0
 var _mechanisms: Array[Node] = []
 var _completed_mechanisms: Dictionary = {}
@@ -43,7 +46,7 @@ var _frontend_layer: CanvasLayer
 var _frontend_root: Control
 var _menu_mode := ""
 var _game_started := false
-var _settings := {"master_volume": 0.8, "mouse_sensitivity": 0.0024, "invert_mouse_y": false}
+var _settings := {"master_volume": 0.8, "mouse_sensitivity": 0.0024, "invert_mouse_y": false, "quality": 1}
 const SETTINGS_PATH := "user://property_shift_settings.cfg"
 const SAVE_PATH := "user://property_shift_save.json"
 const SAVE_VERSION := 2
@@ -53,6 +56,7 @@ func _ready() -> void:
 	_configure_input()
 	_build_environment()
 	_build_room()
+	_build_architecture_details()
 	_build_player()
 	_build_test_objects()
 	_build_mechanisms()
@@ -135,8 +139,9 @@ func _play_feedback_sound(kind: String) -> void:
 
 
 func _build_environment() -> void:
-	var world := WorldEnvironment.new()
-	var environment := Environment.new()
+	_world_environment = WorldEnvironment.new()
+	_environment_resource = Environment.new()
+	var environment := _environment_resource
 	environment.background_mode = Environment.BG_COLOR
 	environment.background_color = Color(0.025, 0.04, 0.07)
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -147,14 +152,14 @@ func _build_environment() -> void:
 	environment.glow_intensity = 0.55
 	environment.glow_strength = 0.72
 	environment.glow_bloom = 0.08
-	world.environment = environment
-	add_child(world)
+	_world_environment.environment = environment
+	add_child(_world_environment)
 
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-48.0, -28.0, 0.0)
-	sun.light_energy = 1.2
-	sun.shadow_enabled = false
-	add_child(sun)
+	_sun_light = DirectionalLight3D.new()
+	_sun_light.rotation_degrees = Vector3(-48.0, -28.0, 0.0)
+	_sun_light.light_energy = 1.2
+	_sun_light.shadow_enabled = false
+	add_child(_sun_light)
 
 
 func _build_room() -> void:
@@ -179,6 +184,35 @@ func _build_room() -> void:
 	_add_static_box("TargetPlatform", Vector3(0.0, 0.12, -9.0), Vector3(4.0, 0.24, 2.4), Color(0.13, 0.22, 0.34))
 	_add_static_box("StepLeft", Vector3(-8.0, 0.45, 1.0), Vector3(2.0, 0.9, 2.0), Color(0.12, 0.2, 0.29))
 	_add_static_box("StepRight", Vector3(8.0, 0.45, -8.0), Vector3(2.0, 0.9, 2.0), Color(0.12, 0.2, 0.29))
+
+
+func _build_architecture_details() -> void:
+	# Repeated architectural language makes the test facility read as one designed space.
+	var graphite := Color(0.035, 0.065, 0.095)
+	var steel := Color(0.11, 0.19, 0.25)
+	var cyan := Color(0.08, 0.62, 0.82)
+	var muted_cyan := Color(0.035, 0.22, 0.31)
+	_add_static_box("CeilingSlab", Vector3(0.0, 6.35, 0.0), Vector3(24.0, 0.45, 24.0), graphite)
+	for x in [-8.0, -4.0, 0.0, 4.0, 8.0]:
+		_add_decorative_box("CeilingRib", Vector3(x, 6.08, 0.0), Vector3(0.12, 0.12, 22.0), steel, muted_cyan)
+		_add_decorative_box("FloorGuide", Vector3(x, 0.012, 0.0), Vector3(0.025, 0.018, 21.5), muted_cyan, cyan)
+	for z in [-8.0, -4.0, 0.0, 4.0, 8.0]:
+		_add_decorative_box("FloorGuide", Vector3(0.0, 0.013, z), Vector3(21.5, 0.018, 0.025), muted_cyan, cyan)
+	for x in [-10.8, -7.0, 7.0, 10.8]:
+		_add_decorative_box("WallInset", Vector3(x, 2.7, -11.68), Vector3(1.15, 4.6, 0.06), steel, muted_cyan)
+		_add_decorative_box("WallInsetLight", Vector3(x, 4.95, -11.62), Vector3(0.82, 0.035, 0.025), cyan, cyan)
+	# Three distinct experiment bays use the same floor language with property-coded accents.
+	_add_decorative_box("BounceBayStripeA", Vector3(-5.0, 0.025, -5.0), Vector3(3.7, 0.025, 0.07), Color(0.42, 0.18, 0.08), Color(1.0, 0.32, 0.08))
+	_add_decorative_box("BounceBayStripeB", Vector3(-5.0, 0.025, -6.7), Vector3(3.7, 0.025, 0.07), Color(0.42, 0.18, 0.08), Color(1.0, 0.32, 0.08))
+	_add_decorative_box("GripBayStripeA", Vector3(5.0, 0.025, -4.0), Vector3(3.5, 0.025, 0.07), Color(0.08, 0.32, 0.19), Color(0.12, 1.0, 0.45))
+	_add_decorative_box("GripBayStripeB", Vector3(5.0, 0.025, -6.1), Vector3(3.5, 0.025, 0.07), Color(0.08, 0.32, 0.19), Color(0.12, 1.0, 0.45))
+	_add_decorative_box("WeightBayStripeA", Vector3(5.0, 0.025, 3.0), Vector3(3.6, 0.025, 0.07), Color(0.25, 0.13, 0.4), Color(0.62, 0.32, 1.0))
+	_add_decorative_box("WeightBayStripeB", Vector3(5.0, 0.025, 4.9), Vector3(3.6, 0.025, 0.07), Color(0.25, 0.13, 0.4), Color(0.62, 0.32, 1.0))
+	# Structural portal around the exit makes the objective legible from the arena.
+	for x in [-2.25, 2.25]:
+		_add_decorative_box("ExitPortalColumn", Vector3(x, 2.55, -11.48), Vector3(0.16, 5.1, 0.18), steel, cyan)
+	_add_decorative_box("ExitPortalHeader", Vector3(0.0, 5.05, -11.48), Vector3(4.65, 0.16, 0.18), steel, cyan)
+	_add_decorative_box("ExitPortalStatus", Vector3(0.0, 5.42, -11.48), Vector3(1.3, 0.055, 0.035), cyan, cyan)
 
 
 func _build_player() -> void:
@@ -437,6 +471,7 @@ func _build_hud() -> void:
 	panel_style.content_margin_top = 10.0
 	panel_style.content_margin_bottom = 10.0
 	panel.add_theme_stylebox_override("panel", panel_style)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(panel)
 
 	var column := VBoxContainer.new()
@@ -447,36 +482,42 @@ func _build_hud() -> void:
 	title.text = "PROPERTY SHIFT  /  CENTRE D’ESSAIS"
 	title.add_theme_font_size_override("font_size", 19)
 	title.add_theme_color_override("font_color", Color(0.45, 0.83, 1.0))
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(title)
 
 	_objective_label = Label.new()
 	_objective_label.text = _get_stage_instruction()
 	_objective_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_objective_label.add_theme_font_size_override("font_size", 14)
+	_objective_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(_objective_label)
 
 	_progress_label = Label.new()
 	_progress_label.text = "PROGRESSION  /  0 SUR 10"
 	_progress_label.add_theme_font_size_override("font_size", 13)
 	_progress_label.add_theme_color_override("font_color", Color(0.45, 0.83, 1.0))
+	_progress_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(_progress_label)
 
 	_property_label = Label.new()
 	_property_label.text = "ÉNERGIE  /  AUCUNE"
 	_property_label.add_theme_font_size_override("font_size", 14)
 	_property_label.add_theme_color_override("font_color", Color(0.65, 0.85, 1.0))
+	_property_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(_property_label)
 
 	_status_label = Label.new()
 	_status_label.text = "Vise un cube avec le réticule, puis utilise X."
 	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status_label.add_theme_font_size_override("font_size", 13)
+	_status_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(_status_label)
 
 	var crosshair := Label.new()
 	crosshair.text = "⊕"
 	crosshair.add_theme_font_size_override("font_size", 28)
 	crosshair.add_theme_color_override("font_color", Color(0.88, 0.96, 1.0))
+	crosshair.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	crosshair.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	crosshair.position = Vector2(-12.0, -22.0)
 	layer.add_child(crosshair)
@@ -489,6 +530,7 @@ func _build_hud() -> void:
 	_target_label.size = Vector2(540.0, 34.0)
 	_target_label.add_theme_font_size_override("font_size", 15)
 	_target_label.add_theme_color_override("font_color", Color(0.55, 0.9, 1.0))
+	_target_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(_target_label)
 
 	var controls := Label.new()
@@ -497,6 +539,7 @@ func _build_hud() -> void:
 	controls.size = Vector2(1240.0, 28.0)
 	controls.add_theme_font_size_override("font_size", 12)
 	controls.add_theme_color_override("font_color", Color(0.72, 0.8, 0.9))
+	controls.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(controls)
 
 
@@ -837,6 +880,20 @@ func _show_settings_menu() -> void:
 		_save_settings()
 	)
 	column.add_child(sensitivity)
+	var quality_label := Label.new()
+	quality_label.text = "QUALITÉ GRAPHIQUE"
+	column.add_child(quality_label)
+	var quality := OptionButton.new()
+	quality.add_item("LOW — priorité aux performances", 0)
+	quality.add_item("MEDIUM — équilibre recommandé", 1)
+	quality.add_item("HIGH — effets renforcés", 2)
+	quality.select(clampi(int(_settings["quality"]), 0, 2))
+	quality.item_selected.connect(func(index: int) -> void:
+		_settings["quality"] = index
+		_apply_settings()
+		_save_settings()
+	)
+	column.add_child(quality)
 	var invert := CheckBox.new()
 	invert.text = "Inverser l’axe vertical de la caméra"
 	invert.button_pressed = bool(_settings["invert_mouse_y"])
@@ -892,6 +949,13 @@ func _apply_settings() -> void:
 	if is_instance_valid(_player):
 		_player.set("mouse_sensitivity", float(_settings["mouse_sensitivity"]))
 		_player.set("invert_mouse_y", bool(_settings["invert_mouse_y"]))
+	var quality := clampi(int(_settings["quality"]), 0, 2)
+	if is_instance_valid(_environment_resource):
+		_environment_resource.glow_enabled = quality >= 1
+		_environment_resource.glow_intensity = 0.32 if quality == 1 else 0.55
+		_environment_resource.glow_strength = 0.62 if quality == 1 else 0.72
+	if is_instance_valid(_sun_light):
+		_sun_light.light_energy = 1.0 if quality == 0 else (1.1 if quality == 1 else 1.2)
 
 
 func _load_settings() -> void:
@@ -900,6 +964,7 @@ func _load_settings() -> void:
 		_settings["master_volume"] = clampf(float(config.get_value("audio", "master_volume", 0.8)), 0.0, 1.0)
 		_settings["mouse_sensitivity"] = clampf(float(config.get_value("input", "mouse_sensitivity", 0.0024)), 0.001, 0.005)
 		_settings["invert_mouse_y"] = bool(config.get_value("input", "invert_mouse_y", false))
+		_settings["quality"] = clampi(int(config.get_value("graphics", "quality", 1)), 0, 2)
 	_apply_settings()
 
 
@@ -908,6 +973,7 @@ func _save_settings() -> void:
 	config.set_value("audio", "master_volume", _settings["master_volume"])
 	config.set_value("input", "mouse_sensitivity", _settings["mouse_sensitivity"])
 	config.set_value("input", "invert_mouse_y", _settings["invert_mouse_y"])
+	config.set_value("graphics", "quality", _settings["quality"])
 	var result := config.save(SETTINGS_PATH)
 	if result != OK:
 		push_warning("Unable to save Property Shift settings: %s" % error_string(result))
@@ -957,7 +1023,11 @@ func _save_game() -> void:
 		_status_label.text = "Échec de sauvegarde : espace utilisateur inaccessible."
 		return
 	file.store_string(JSON.stringify(payload))
+	var write_error := file.get_error()
 	file.close()
+	if write_error != OK:
+		_status_label.text = "Échec de sauvegarde : erreur pendant l’écriture (%s)." % error_string(write_error)
+		return
 	if _status_label != null:
 		_status_label.text = "Progression sauvegardée localement."
 
