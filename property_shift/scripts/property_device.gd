@@ -8,8 +8,8 @@ signal target_changed(target_name: String, prompt: String, is_valid: bool)
 const MAX_DISTANCE := 16.0
 const PROPERTY_NONE := 0
 const VALID_COLOR := Color(0.25, 1.0, 0.62)
-const INVALID_COLOR := Color(1.0, 0.42, 0.32)
-const IDLE_COLOR := Color(0.25, 0.8, 1.0)
+const INVALID_COLOR := Color(1.0, 0.32, 0.25)
+const IDLE_COLOR := Color(0.18, 0.72, 1.0)
 
 var _carried_property := PROPERTY_NONE
 var _source_instance_id := 0
@@ -18,13 +18,26 @@ var _beam_mesh: ImmediateMesh
 var _beam_material: StandardMaterial3D
 var _endpoint: MeshInstance3D
 var _endpoint_material: StandardMaterial3D
+var _highlighted_target: Node3D
 var _last_target_id := 0
 var _last_prompt := ""
-var _highlighted_target: Node3D
 var _last_target_valid := false
+var _energy_core: MeshInstance3D
+var _energy_core_material: StandardMaterial3D
+var _energy_orb_mesh: SphereMesh
+var _effect_tweens: Array[Tween] = []
 
 
 func _ready() -> void:
+	_build_beam()
+	_build_endpoint()
+	_energy_core = get_parent().get_node_or_null("EnergyPack/EnergyCore") as MeshInstance3D
+	if _energy_core != null:
+		_energy_core_material = _energy_core.material_override as StandardMaterial3D
+		_set_core_state(PROPERTY_NONE)
+
+
+func _build_beam() -> void:
 	_beam_mesh = ImmediateMesh.new()
 	_beam_instance = MeshInstance3D.new()
 	_beam_instance.mesh = _beam_mesh
@@ -33,18 +46,21 @@ func _ready() -> void:
 	_beam_material = StandardMaterial3D.new()
 	_beam_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_beam_material.emission_enabled = true
-	_beam_material.emission_energy_multiplier = 1.45
+	_beam_material.emission_energy_multiplier = 2.2
+	_beam_material.no_depth_test = false
 	_beam_instance.material_override = _beam_material
 
+
+func _build_endpoint() -> void:
 	_endpoint = MeshInstance3D.new()
-	var endpoint_mesh := SphereMesh.new()
-	endpoint_mesh.radius = 0.075
-	endpoint_mesh.height = 0.15
-	_endpoint.mesh = endpoint_mesh
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.075
+	mesh.height = 0.15
+	_endpoint.mesh = mesh
 	_endpoint_material = StandardMaterial3D.new()
 	_endpoint_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_endpoint_material.emission_enabled = true
-	_endpoint_material.emission_energy_multiplier = 2.0
+	_endpoint_material.emission_energy_multiplier = 2.8
 	_endpoint.material_override = _endpoint_material
 	add_child(_endpoint)
 
@@ -63,17 +79,16 @@ func _process(_delta: float) -> void:
 	var center := get_viewport().get_visible_rect().size * 0.5
 	var origin := camera.project_ray_origin(center)
 	var end_position: Vector3 = hit.position if not hit.is_empty() else origin + camera.project_ray_normal(center) * MAX_DISTANCE
-
 	var beam_color := _get_beam_color()
 	if not hit.is_empty() and not _is_shiftable(hit.get("collider")):
 		beam_color = INVALID_COLOR
-	elif _last_target_valid:
-		beam_color = VALID_COLOR
+	elif _last_target_valid and _carried_property != PROPERTY_NONE:
+		beam_color = _get_property_color(_carried_property)
+
 	_beam_material.albedo_color = beam_color
 	_beam_material.emission = beam_color
 	_endpoint_material.albedo_color = beam_color
 	_endpoint_material.emission = beam_color
-
 	_beam_mesh.clear_surfaces()
 	_beam_mesh.surface_begin(Mesh.PRIMITIVE_LINES, _beam_material)
 	_beam_mesh.surface_add_vertex(_beam_instance.to_local(origin))
@@ -88,7 +103,7 @@ func _process(_delta: float) -> void:
 
 func interact(camera: Camera3D, player: Node3D) -> void:
 	if not is_instance_valid(camera) or not is_instance_valid(player):
-		status_changed.emit("Appareil indisponible : réessaie.")
+		status_changed.emit("Appareil indisponible.")
 		return
 	var hit := _cast_ray(camera, player)
 	if hit.is_empty():
@@ -96,56 +111,66 @@ func interact(camera: Camera3D, player: Node3D) -> void:
 		return
 	var target := hit.get("collider") as Node
 	if not _is_shiftable(target):
-		status_changed.emit("Obstacle détecté : cette surface ne peut pas recevoir de propriété.")
+		status_changed.emit("Obstacle : cette surface ne peut pas recevoir de propriété.")
 		return
 
 	var target_id := target.get_instance_id()
 	var target_property := int(target.get("property_type"))
 	if _carried_property == PROPERTY_NONE:
 		if target_property == PROPERTY_NONE:
-			status_changed.emit("Objet neutre : vise un objet portant REBON, ADHÉRENCE ou POIDS.")
+			status_changed.emit("Objet neutre : aucune capacité à absorber.")
 			return
 		_carried_property = target_property
 		_source_instance_id = target_id
 		target.call("set_property", PROPERTY_NONE)
-		if target.has_method("play_transfer_feedback"):
-			target.call("play_transfer_feedback")
+		if target.has_method("play_absorb_feedback"):
+			target.call("play_absorb_feedback")
+		_set_core_state(_carried_property)
+		_play_energy_travel(target.global_position + Vector3.UP * 0.45, _get_core_world_position(), _get_property_color(_carried_property), 0.48)
 		property_changed.emit(_property_to_label(_carried_property))
-		status_changed.emit("%s absorbé depuis %s. Vise une autre cible." % [_property_to_label(_carried_property), target.name])
+		status_changed.emit("CAPACITÉ ACQUISE : %s. Le noyau de ton équipement est chargé." % _property_to_label(_carried_property))
 		return
 
 	if target_id == _source_instance_id:
-		status_changed.emit("Cette cible est la source neutralisée. Choisis un autre objet.")
+		status_changed.emit("C'est la source neutralisée. Choisis un autre objet.")
 		return
 	var source := instance_from_id(_source_instance_id) as Node
 	if not is_instance_valid(source):
 		_clear_carried_state()
+		_set_core_state(PROPERTY_NONE)
 		property_changed.emit("AUCUNE")
-		status_changed.emit("La source n'existe plus. L'énergie transportée a été réinitialisée.")
+		status_changed.emit("Source introuvable : capacité réinitialisée.")
 		return
 
 	var transferred_label := _property_to_label(_carried_property)
-	target.call("set_property", _carried_property)
+	var transferred_property := _carried_property
+	_play_energy_travel(_get_core_world_position(), target.global_position + Vector3.UP * 0.45, _get_property_color(transferred_property), 0.42)
+	target.call("set_property", transferred_property)
 	if target.has_method("play_transfer_feedback"):
 		target.call("play_transfer_feedback")
 	_clear_carried_state()
+	_set_core_state(PROPERTY_NONE)
 	property_changed.emit("AUCUNE")
-	status_changed.emit("%s transféré vers %s. Propriété précédente remplacée." % [transferred_label, target.name])
+	status_changed.emit("TRANSFERT RÉUSSI : %s est maintenant actif sur %s." % [transferred_label, target.name])
 	transfer_completed.emit(source, target, transferred_label)
 
 
 func cancel_transfer() -> void:
 	if _carried_property == PROPERTY_NONE:
-		status_changed.emit("Aucune propriété à décharger.")
+		status_changed.emit("Aucune capacité à décharger.")
 		return
-	var label := _property_to_label(_carried_property)
+	var discarded := _carried_property
+	var label := _property_to_label(discarded)
+	_play_discharge_effect(_get_core_world_position(), _get_property_color(discarded))
 	_clear_carried_state()
+	_set_core_state(PROPERTY_NONE)
 	property_changed.emit("AUCUNE")
-	status_changed.emit("%s déchargé. La source reste neutre." % label)
+	status_changed.emit("DÉCHARGEMENT : %s dissipé. Aucun objet ne l'a reçu." % label)
 
 
 func reset_device() -> void:
 	_clear_carried_state()
+	_set_core_state(PROPERTY_NONE)
 	_set_highlight(null)
 	_last_target_id = 0
 	_last_prompt = ""
@@ -156,6 +181,78 @@ func reset_device() -> void:
 
 func get_carried_property_label() -> String:
 	return _property_to_label(_carried_property)
+
+
+func _play_energy_travel(from_position: Vector3, to_position: Vector3, tint: Color, duration: float) -> void:
+	var orb := MeshInstance3D.new()
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.16
+	mesh.height = 0.32
+	orb.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = tint
+	material.emission_enabled = true
+	material.emission = tint
+	material.emission_energy_multiplier = 3.5
+	orb.material_override = material
+	get_tree().current_scene.add_child(orb)
+	orb.global_position = from_position
+	orb.scale = Vector3.ONE * 0.65
+	var tween := create_tween()
+	_effect_tweens.append(tween)
+	tween.set_parallel(true)
+	tween.tween_property(orb, "global_position", to_position, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_property(orb, "scale", Vector3.ONE * 1.35, duration * 0.55)
+	tween.chain().tween_property(orb, "scale", Vector3.ZERO, 0.12)
+	tween.tween_callback(orb.queue_free)
+
+
+func _play_discharge_effect(position: Vector3, tint: Color) -> void:
+	var orb := MeshInstance3D.new()
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.19
+	mesh.height = 0.38
+	orb.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = tint
+	material.emission_enabled = true
+	material.emission = tint
+	material.emission_energy_multiplier = 4.0
+	orb.material_override = material
+	get_tree().current_scene.add_child(orb)
+	orb.global_position = position
+	var tween := create_tween().set_parallel(true)
+	tween.tween_property(orb, "global_position", position + Vector3(0.0, 1.15, 0.0), 0.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween.tween_property(orb, "scale", Vector3.ZERO, 0.5)
+	tween.chain().tween_callback(orb.queue_free)
+
+
+func _get_core_world_position() -> Vector3:
+	if is_instance_valid(_energy_core):
+		return _energy_core.global_position
+	return get_parent().global_position + Vector3(0.0, 1.0, 0.35)
+
+
+func _set_core_state(property_id: int) -> void:
+	if not is_instance_valid(_energy_core):
+		return
+	var active := property_id != PROPERTY_NONE
+	_energy_core.visible = active
+	if not is_instance_valid(_energy_core_material):
+		return
+	var tint := _get_property_color(property_id)
+	_energy_core_material.albedo_color = tint
+	_energy_core_material.emission = tint
+	_energy_core_material.emission_energy_multiplier = 3.8 if active else 0.0
+	if active:
+		_energy_core.scale = Vector3.ONE * 1.0
+		var pulse := create_tween().set_loops()
+		pulse.tween_property(_energy_core, "scale", Vector3.ONE * 1.18, 0.55)
+		pulse.tween_property(_energy_core, "scale", Vector3.ONE, 0.55)
+	else:
+		_energy_core.scale = Vector3.ONE
 
 
 func _clear_carried_state() -> void:
@@ -192,17 +289,17 @@ func _update_target_feedback(hit: Dictionary) -> void:
 		var target_property := int(target.get("property_type"))
 		if _carried_property == PROPERTY_NONE:
 			if target_property == PROPERTY_NONE:
-				prompt = "%s  •  NEUTRE  •  Aucune propriété à absorber" % target_name
+				prompt = "%s • NEUTRE • Rien à absorber" % target_name
 			else:
-				prompt = "%s  •  %s  •  X : ABSORBER" % [target_name, _property_to_label(target_property)]
+				prompt = "%s • %s • X : ABSORBER" % [target_name, _property_to_label(target_property)]
 				valid = true
 		elif target_id == _source_instance_id:
-			prompt = "%s  •  SOURCE NEUTRALISÉE  •  Choisis une autre cible" % target_name
+			prompt = "%s • SOURCE NEUTRALISÉE • Choisis une autre cible" % target_name
 		else:
-			prompt = "%s  •  %s → %s  •  Z : TRANSFÉRER" % [target_name, _property_to_label(target_property), _property_to_label(_carried_property)]
+			prompt = "%s • CIBLE : %s • X : TRANSFÉRER" % [target_name, _property_to_label(_carried_property)]
 			valid = true
 	elif not hit.is_empty():
-		prompt = "OBSTACLE  •  Ligne de visée bloquée"
+		prompt = "OBSTACLE • Ligne de visée bloquée"
 	_set_highlight(target)
 	_last_target_valid = valid
 	if target_id != _last_target_id or prompt != _last_prompt:
@@ -229,9 +326,13 @@ func _property_to_label(value: int) -> String:
 		_: return "AUCUNE"
 
 
-func _get_beam_color() -> Color:
-	match _carried_property:
-		1: return Color(1.0, 0.58, 0.18)
-		2: return Color(0.22, 0.95, 0.58)
-		3: return Color(0.72, 0.48, 1.0)
+func _get_property_color(value: int) -> Color:
+	match value:
+		1: return Color(1.0, 0.43, 0.12)
+		2: return Color(0.12, 1.0, 0.48)
+		3: return Color(0.66, 0.38, 1.0)
 		_: return IDLE_COLOR
+
+
+func _get_beam_color() -> Color:
+	return _get_property_color(_carried_property)
