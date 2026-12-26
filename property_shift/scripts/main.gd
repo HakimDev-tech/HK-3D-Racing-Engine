@@ -38,6 +38,7 @@ func _ready() -> void:
 	_player.connect("reset_requested", Callable(self, "_reset_scene"))
 
 	_objective_label.text = CHALLENGES[0]["instruction"]
+	_update_challenge_progress()
 	_status_label.text = "Vise un cube avec le réticule, puis utilise X."
 	print("Property Shift prototype initialized. Renderer: Compatibility.")
 
@@ -272,6 +273,12 @@ func _build_hud() -> void:
 	_objective_label.add_theme_font_size_override("font_size", 14)
 	column.add_child(_objective_label)
 
+	_progress_label = Label.new()
+	_progress_label.text = "PROGRESSION  /  0 SUR 3"
+	_progress_label.add_theme_font_size_override("font_size", 13)
+	_progress_label.add_theme_color_override("font_color", Color(0.45, 0.83, 1.0))
+	column.add_child(_progress_label)
+
 	_property_label = Label.new()
 	_property_label.text = "ÉNERGIE  /  AUCUNE"
 	_property_label.add_theme_font_size_override("font_size", 14)
@@ -312,13 +319,12 @@ func _build_hud() -> void:
 
 
 func _update_challenge_progress() -> void:
-\tif _progress_label == null:
-\t\treturn
-\tif _challenge_index >= CHALLENGES.size():
-\t\t_progress_label.text = "PROGRESSION  /  3 SUR 3  •  MODE LIBRE"
-\telse:
-\t\t_progress_label.text = "PROGRESSION  /  %d SUR 3" % _challenge_index
-
+	if _progress_label == null:
+		return
+	if _challenge_index >= CHALLENGES.size():
+		_progress_label.text = "PROGRESSION  /  3 SUR 3  •  MODE LIBRE"
+	else:
+		_progress_label.text = "PROGRESSION  /  %d SUR 3" % _challenge_index
 
 func _on_status_changed(message: String) -> void:
 	_status_label.text = message
@@ -338,6 +344,7 @@ func _on_transfer_completed(source: Node, target: Node, property_label: String) 
 		var challenge: Dictionary = CHALLENGES[_challenge_index]
 		if source.name == challenge["source"] and target.name == challenge["target"] and property_label == challenge["property"]:
 			_challenge_index += 1
+			_update_challenge_progress()
 			if _challenge_index < CHALLENGES.size():
 				_objective_label.text = CHALLENGES[_challenge_index]["instruction"]
 				_status_label.text = "Défi validé. Passe au suivant."
@@ -369,4 +376,5 @@ func _reset_scene() -> void:
 	_player.rotation = Vector3.ZERO
 	_challenge_index = 0
 	_objective_label.text = CHALLENGES[0]["instruction"]
+	_update_challenge_progress()
 	_status_label.text = "Salle réinitialisée. Reprends le premier défi."
