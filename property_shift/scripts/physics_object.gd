@@ -15,6 +15,7 @@ var _ring: MeshInstance3D
 var _core: MeshInstance3D
 var _is_targeted := false
 var _feedback_tween: Tween
+var _flash_tween: Tween
 
 
 func configure(object_name: String, tint: Color, initial_property: int) -> void:
@@ -37,8 +38,8 @@ func configure(object_name: String, tint: Color, initial_property: int) -> void:
 	body_mesh.mesh = box_mesh
 	_body_material = StandardMaterial3D.new()
 	_body_material.albedo_color = _base_color
-	_body_material.roughness = 0.72
-	_body_material.metallic = 0.08
+	_body_material.roughness = 0.34
+	_body_material.metallic = 0.32
 	body_mesh.material_override = _body_material
 	add_child(body_mesh)
 
@@ -130,8 +131,21 @@ func play_transfer_feedback() -> void:
 		_feedback_tween.kill()
 	scale = Vector3.ONE
 	_feedback_tween = create_tween()
-	_feedback_tween.tween_property(self, "scale", Vector3.ONE * 1.12, 0.09)
-	_feedback_tween.tween_property(self, "scale", Vector3.ONE, 0.14)
+	_feedback_tween.tween_property(self, "scale", Vector3.ONE * 1.14, 0.10).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_feedback_tween.tween_property(self, "scale", Vector3.ONE, 0.18).set_trans(Tween.TRANS_CUBIC)
+
+
+func play_absorb_feedback() -> void:
+	play_transfer_feedback()
+	if _flash_tween and _flash_tween.is_running():
+		_flash_tween.kill()
+	if is_instance_valid(_body_material):
+		_body_material.emission_enabled = true
+		_body_material.emission = Color(0.8, 0.95, 1.0)
+		_body_material.emission_energy_multiplier = 1.8
+		_flash_tween = create_tween()
+		_flash_tween.tween_interval(0.18)
+		_flash_tween.tween_callback(_update_visuals)
 
 
 func get_property_label() -> String:
@@ -155,9 +169,11 @@ func _update_visuals() -> void:
 	_ring.visible = property_type != ShiftProperty.NONE or _is_targeted
 	var ring_glow := Color(0.35, 0.9, 1.0) if _is_targeted else glow
 	_ring_material.emission = ring_glow
+	_ring_material.emission_energy_multiplier = 2.4 if property_type != ShiftProperty.NONE else (1.2 if _is_targeted else 0.0)
 	_ring_material.albedo_color = ring_glow
 	_body_material.emission_enabled = property_type != ShiftProperty.NONE or _is_targeted
 	_body_material.emission = (Color(0.25, 0.8, 1.0) if _is_targeted else glow) * (0.42 if _is_targeted else 0.16)
 	_core_material.albedo_color = glow
 	_core_material.emission = glow
+	_core_material.emission_energy_multiplier = 2.8 if property_type != ShiftProperty.NONE else 0.0
 	_core.visible = property_type != ShiftProperty.NONE or _is_targeted
