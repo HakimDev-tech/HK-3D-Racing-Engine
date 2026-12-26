@@ -34,13 +34,15 @@ func _process(_delta: float) -> void:
 	if camera == null or _beam_mesh == null:
 		return
 
-	var player := get_parent() as PhysicsBody3D
+	var player := get_parent() as Node3D
 	var ray := _cast_ray(camera, player)
-	var endpoint: Vector3 = ray.position if not ray.is_empty() else camera.project_ray_origin(get_viewport().get_visible_rect().size * 0.5) + camera.project_ray_normal(get_viewport().get_visible_rect().size * 0.5) * MAX_DISTANCE
-	var origin := camera.project_ray_origin(get_viewport().get_visible_rect().size * 0.5)
+	var viewport_center := get_viewport().get_visible_rect().size * 0.5
+	var origin := camera.project_ray_origin(viewport_center)
+	var endpoint: Vector3 = ray["position"] if not ray.is_empty() else origin + camera.project_ray_normal(viewport_center) * MAX_DISTANCE
 
-	_beam_material.emission = _get_beam_color()
-	_beam_material.albedo_color = _get_beam_color()
+	var beam_color := _get_beam_color()
+	_beam_material.emission = beam_color
+	_beam_material.albedo_color = beam_color
 	_beam_mesh.clear_surfaces()
 	_beam_mesh.surface_begin(Mesh.PRIMITIVE_LINES, _beam_material)
 	_beam_mesh.surface_add_vertex(_beam_instance.to_local(origin))
@@ -55,7 +57,7 @@ func interact(camera: Camera3D, player: Node3D) -> void:
 		status_changed.emit("Aucune cible détectée. Vise un cube lumineux.")
 		return
 
-	var target: Object = hit.get("collider")
+	var target := hit.get("collider") as Node
 	if target == null or not target is RigidBody3D or not target.is_in_group("shiftable"):
 		status_changed.emit("Cette surface ne peut pas recevoir de propriété.")
 		return
@@ -84,7 +86,7 @@ func interact(camera: Camera3D, player: Node3D) -> void:
 	_carried_property = PROPERTY_NONE
 	_source_instance_id = 0
 	property_changed.emit("AUCUNE")
-	transfer_completed.emit(target as Node, transferred_label)
+	transfer_completed.emit(target, transferred_label)
 	status_changed.emit(transferred_label + " transféré vers " + target.name + ".")
 
 
@@ -116,8 +118,9 @@ func _cast_ray(camera: Camera3D, player: Node3D) -> Dictionary:
 	var query := PhysicsRayQueryParameters3D.create(ray_origin, ray_origin + ray_direction * MAX_DISTANCE)
 	query.collision_mask = 1
 	query.collide_with_areas = false
-	if player is CollisionObject3D:
-		query.exclude = [player.get_rid()]
+	var collision_player := player as CollisionObject3D
+	if collision_player != null:
+		query.exclude = [collision_player.get_rid()]
 	return camera.get_world_3d().direct_space_state.intersect_ray(query)
 
 

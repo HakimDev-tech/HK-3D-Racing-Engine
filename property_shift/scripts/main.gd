@@ -22,10 +22,10 @@ func _ready() -> void:
 	_build_hud()
 
 	_device = _player.get_node("PropertyDevice")
-	_device.status_changed.connect(_on_status_changed)
-	_device.property_changed.connect(_on_property_changed)
-	_device.transfer_completed.connect(_on_transfer_completed)
-	_player.reset_requested.connect(_reset_scene)
+	_device.connect("status_changed", Callable(self, "_on_status_changed"))
+	_device.connect("property_changed", Callable(self, "_on_property_changed"))
+	_device.connect("transfer_completed", Callable(self, "_on_transfer_completed"))
+	_player.connect("reset_requested", Callable(self, "_reset_scene"))
 
 	_status_label.text = "Absorbe une propriété, puis transfère-la vers un autre cube."
 	print("Property Shift prototype initialized. Renderer: Compatibility.")
