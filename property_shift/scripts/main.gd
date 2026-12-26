@@ -4,12 +4,19 @@ const PLAYER_SCRIPT = preload("res://scripts/player_controller.gd")
 const OBJECT_SCRIPT = preload("res://scripts/physics_object.gd")
 const DEVICE_SCRIPT = preload("res://scripts/property_device.gd")
 
+const CHALLENGES := [
+	{"source": "BounceCube", "target": "TargetCube", "property": "REBON", "instruction": "1/3  Transfère REBON du cube orange vers le cube bleu."},
+	{"source": "GripCube", "target": "BounceCube", "property": "ADHÉRENCE", "instruction": "2/3  Transfère ADHÉRENCE du cube vert vers le cube orange."},
+	{"source": "HeavyCube", "target": "GripCube", "property": "POIDS", "instruction": "3/3  Transfère POIDS du cube violet vers le cube vert."}
+]
+
 var _player: CharacterBody3D
 var _device: Node3D
 var _status_label: Label
 var _property_label: Label
 var _objective_label: Label
 var _target_label: Label
+var _challenge_index: int = 0
 var _initial_objects: Array[Dictionary] = []
 var _player_start_position := Vector3(0.0, 0.12, 6.0)
 
@@ -29,50 +36,63 @@ func _ready() -> void:
 	_device.connect("target_changed", Callable(self, "_on_target_changed"))
 	_player.connect("reset_requested", Callable(self, "_reset_scene"))
 
-	_status_label.text = "Place le réticule sur un cube lumineux."
+	_objective_label.text = CHALLENGES[0]["instruction"]
+	_status_label.text = "Vise un cube avec le réticule, puis utilise X."
 	print("Property Shift prototype initialized. Renderer: Compatibility.")
 
 
 func _configure_input() -> void:
-	_add_key_action("move_forward", KEY_W)
-	_add_key_action("move_back", KEY_S)
-	_add_key_action("move_left", KEY_A)
-	_add_key_action("move_right", KEY_D)
+	_add_key_action("move_forward", KEY_UP)
+	_add_key_action("move_back", KEY_DOWN)
+	_add_key_action("move_left", KEY_LEFT)
+	_add_key_action("move_right", KEY_RIGHT)
 	_add_key_action("jump", KEY_SPACE)
+	_add_key_action("interact", KEY_X)
+	_add_key_action("cancel_transfer", KEY_Z)
 
 
 func _add_key_action(action_name: String, keycode: Key) -> void:
 	if not InputMap.has_action(action_name):
 		InputMap.add_action(action_name)
-	if InputMap.action_get_events(action_name).is_empty():
-		var event := InputEventKey.new()
-		event.physical_keycode = keycode
-		InputMap.action_add_event(action_name, event)
+	var event := InputEventKey.new()
+	event.physical_keycode = keycode
+	for existing in InputMap.action_get_events(action_name):
+		if existing is InputEventKey and existing.physical_keycode == keycode:
+			return
+	InputMap.action_add_event(action_name, event)
 
 
 func _build_environment() -> void:
 	var world := WorldEnvironment.new()
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color(0.035, 0.055, 0.085)
+	environment.background_color = Color(0.025, 0.04, 0.07)
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.48, 0.58, 0.74)
-	environment.ambient_light_energy = 0.7
+	environment.ambient_light_energy = 0.78
 	world.environment = environment
 	add_child(world)
 
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48.0, -28.0, 0.0)
-	sun.light_energy = 1.15
+	sun.light_energy = 1.2
 	sun.shadow_enabled = false
 	add_child(sun)
 
 
 func _build_room() -> void:
-	_add_static_box("ArenaFloor", Vector3(0.0, -0.5, 0.0), Vector3(24.0, 1.0, 24.0), Color(0.105, 0.14, 0.2))
-	_add_static_box("BackWall", Vector3(0.0, 3.0, -12.0), Vector3(24.0, 6.0, 0.5), Color(0.075, 0.11, 0.17))
-	_add_static_box("LeftWall", Vector3(-12.0, 3.0, 0.0), Vector3(0.5, 6.0, 24.0), Color(0.075, 0.11, 0.17))
-	_add_static_box("RightWall", Vector3(12.0, 3.0, 0.0), Vector3(0.5, 6.0, 24.0), Color(0.075, 0.11, 0.17))
+	_add_static_box("ArenaFloor", Vector3(0.0, -0.5, 0.0), Vector3(24.0, 1.0, 24.0), Color(0.085, 0.12, 0.18))
+	_add_static_box("BackWall", Vector3(0.0, 3.0, -12.0), Vector3(24.0, 6.0, 0.5), Color(0.055, 0.085, 0.14))
+	_add_static_box("LeftWall", Vector3(-12.0, 3.0, 0.0), Vector3(0.5, 6.0, 24.0), Color(0.055, 0.085, 0.14))
+	_add_static_box("RightWall", Vector3(12.0, 3.0, 0.0), Vector3(0.5, 6.0, 24.0), Color(0.055, 0.085, 0.14))
+
+	# Low-cost sci-fi architecture: corner pylons and illuminated wall bands.
+	for x in [-10.8, 10.8]:
+		for z in [-10.8, 10.8]:
+			_add_decorative_box("RoomPylon", Vector3(x, 2.0, z), Vector3(0.22, 4.0, 0.22), Color(0.12, 0.27, 0.38), Color(0.08, 0.55, 0.8))
+	_add_decorative_box("BackWallLight", Vector3(0.0, 4.9, -11.72), Vector3(13.0, 0.055, 0.035), Color(0.12, 0.35, 0.48), Color(0.08, 0.55, 0.85))
+	_add_decorative_box("LeftWallLight", Vector3(-11.72, 4.9, 0.0), Vector3(0.035, 0.055, 13.0), Color(0.12, 0.35, 0.48), Color(0.08, 0.55, 0.85))
+	_add_decorative_box("RightWallLight", Vector3(11.72, 4.9, 0.0), Vector3(0.035, 0.055, 13.0), Color(0.12, 0.35, 0.48), Color(0.08, 0.55, 0.85))
 
 	_add_static_box("BounceTestPad", Vector3(-5.0, 0.12, -5.0), Vector3(3.4, 0.24, 3.4), Color(0.32, 0.19, 0.12))
 	_add_static_box("GripTestRamp", Vector3(5.0, 0.8, -4.0), Vector3(3.2, 0.3, 5.0), Color(0.12, 0.29, 0.25), Vector3(-14.0, 0.0, 0.0))
@@ -107,6 +127,30 @@ func _build_player() -> void:
 	body_material.roughness = 0.65
 	body_mesh.material_override = body_material
 	_player.add_child(body_mesh)
+
+	# A visor and compact backpack give the player a readable forward direction.
+	var visor := MeshInstance3D.new()
+	var visor_mesh := BoxMesh.new()
+	visor_mesh.size = Vector3(0.34, 0.16, 0.075)
+	visor.mesh = visor_mesh
+	visor.position = Vector3(0.0, 1.32, -0.345)
+	var visor_material := StandardMaterial3D.new()
+	visor_material.albedo_color = Color(0.18, 0.88, 1.0)
+	visor_material.emission_enabled = true
+	visor_material.emission = Color(0.08, 0.48, 0.75)
+	visor_material.emission_energy_multiplier = 0.8
+	visor.material_override = visor_material
+	_player.add_child(visor)
+
+	var pack := MeshInstance3D.new()
+	var pack_mesh := BoxMesh.new()
+	pack_mesh.size = Vector3(0.48, 0.56, 0.22)
+	pack.mesh = pack_mesh
+	pack.position = Vector3(0.0, 1.0, 0.38)
+	var pack_material := StandardMaterial3D.new()
+	pack_material.albedo_color = Color(0.055, 0.17, 0.25)
+	pack.material_override = pack_material
+	_player.add_child(pack)
 
 	var pivot := Node3D.new()
 	pivot.name = "CameraPivot"
@@ -148,11 +192,7 @@ func _create_physics_object(object_name: String, location: Vector3, tint: Color,
 	body.call("configure", object_name, tint, initial_property)
 	body.position = location
 	add_child(body)
-	_initial_objects.append({
-		"node": body,
-		"position": location,
-		"property": initial_property
-	})
+	_initial_objects.append({"node": body, "position": location, "property": initial_property})
 
 
 func _add_static_box(object_name: String, location: Vector3, dimensions: Vector3, tint: Color, rotation_degrees: Vector3 = Vector3.ZERO) -> void:
@@ -179,16 +219,33 @@ func _add_static_box(object_name: String, location: Vector3, dimensions: Vector3
 	add_child(body)
 
 
+func _add_decorative_box(object_name: String, location: Vector3, dimensions: Vector3, tint: Color, glow: Color) -> void:
+	var mesh_instance := MeshInstance3D.new()
+	mesh_instance.name = object_name
+	mesh_instance.position = location
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	mesh_instance.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = tint
+	material.emission_enabled = true
+	material.emission = glow
+	material.emission_energy_multiplier = 0.75
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mesh_instance.material_override = material
+	add_child(mesh_instance)
+
+
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
 
 	var panel := PanelContainer.new()
 	panel.position = Vector2(18.0, 18.0)
-	panel.custom_minimum_size = Vector2(390.0, 142.0)
+	panel.custom_minimum_size = Vector2(420.0, 156.0)
 	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color(0.025, 0.045, 0.075, 0.92)
-	panel_style.border_color = Color(0.16, 0.35, 0.49, 0.9)
+	panel_style.bg_color = Color(0.018, 0.032, 0.058, 0.94)
+	panel_style.border_color = Color(0.16, 0.42, 0.58, 0.95)
 	panel_style.set_border_width_all(1)
 	panel_style.set_corner_radius_all(8)
 	panel_style.content_margin_left = 14.0
@@ -199,18 +256,19 @@ func _build_hud() -> void:
 	layer.add_child(panel)
 
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 5)
+	column.add_theme_constant_override("separation", 6)
 	panel.add_child(column)
 
 	var title := Label.new()
-	title.text = "PROPERTY SHIFT"
-	title.add_theme_font_size_override("font_size", 21)
+	title.text = "PROPERTY SHIFT  /  LABORATOIRE 01"
+	title.add_theme_font_size_override("font_size", 19)
 	title.add_theme_color_override("font_color", Color(0.45, 0.83, 1.0))
 	column.add_child(title)
 
 	_objective_label = Label.new()
-	_objective_label.text = "OBJECTIF  /  Transfère une propriété vers le cube bleu."
-	_objective_label.add_theme_font_size_override("font_size", 13)
+	_objective_label.text = CHALLENGES[0]["instruction"]
+	_objective_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_objective_label.add_theme_font_size_override("font_size", 14)
 	column.add_child(_objective_label)
 
 	_property_label = Label.new()
@@ -220,31 +278,31 @@ func _build_hud() -> void:
 	column.add_child(_property_label)
 
 	_status_label = Label.new()
-	_status_label.text = "Initialisation..."
+	_status_label.text = "Vise un cube avec le réticule, puis utilise X."
 	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status_label.add_theme_font_size_override("font_size", 13)
 	column.add_child(_status_label)
 
 	var crosshair := Label.new()
-	crosshair.text = "+"
-	crosshair.add_theme_font_size_override("font_size", 30)
+	crosshair.text = "⊕"
+	crosshair.add_theme_font_size_override("font_size", 28)
 	crosshair.add_theme_color_override("font_color", Color(0.88, 0.96, 1.0))
 	crosshair.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	crosshair.position = Vector2(-7.0, -22.0)
+	crosshair.position = Vector2(-12.0, -22.0)
 	layer.add_child(crosshair)
 
 	_target_label = Label.new()
 	_target_label.text = "Place le réticule sur un cube."
 	_target_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_target_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	_target_label.position = Vector2(-230.0, 24.0)
-	_target_label.size = Vector2(460.0, 30.0)
+	_target_label.position = Vector2(-270.0, 25.0)
+	_target_label.size = Vector2(540.0, 34.0)
 	_target_label.add_theme_font_size_override("font_size", 15)
 	_target_label.add_theme_color_override("font_color", Color(0.55, 0.9, 1.0))
 	layer.add_child(_target_label)
 
 	var controls := Label.new()
-	controls.text = "ZQSD : déplacer   •   SOURIS : regarder   •   ESPACE : sauter   •   CLIC G : absorber / transférer   •   CLIC D : décharger   •   R : reset   •   ÉCHAP : souris"
+	controls.text = "FLÈCHES : déplacer   •   SOURIS : caméra   •   ESPACE : sauter   •   X : absorber / transférer   •   Z : décharger   •   R : reset   •   ÉCHAP : souris"
 	controls.position = Vector2(18.0, 680.0)
 	controls.size = Vector2(1240.0, 28.0)
 	controls.add_theme_font_size_override("font_size", 12)
@@ -266,11 +324,19 @@ func _on_target_changed(_target_name: String, prompt: String, is_valid: bool) ->
 
 
 func _on_transfer_completed(target: Node, property_label: String) -> void:
-	if target.name == "TargetCube":
-		_objective_label.text = "OBJECTIF  /  Réussi ! Essaie maintenant les autres propriétés."
-	else:
-		_objective_label.text = "OBJECTIF  /  Transfert effectué. Expérimente librement."
-	print("Transferred ", property_label, " to ", target.name)
+	if _challenge_index < CHALLENGES.size():
+		var challenge: Dictionary = CHALLENGES[_challenge_index]
+		if target.name == challenge["target"] and property_label == challenge["property"]:
+			_challenge_index += 1
+			if _challenge_index < CHALLENGES.size():
+				_objective_label.text = CHALLENGES[_challenge_index]["instruction"]
+				_status_label.text = "Défi validé. Passe au suivant."
+			else:
+				_objective_label.text = "LABORATOIRE TERMINÉ  /  Les trois défis sont réussis. Expérimente librement."
+				_status_label.text = "Tous les défis sont validés. Teste tes propres combinaisons."
+			return
+
+	_status_label.text = "Transfert effectué. Continue le défi affiché ou expérimente librement."
 
 
 func _reset_scene() -> void:
@@ -291,5 +357,6 @@ func _reset_scene() -> void:
 	_player.global_position = _player_start_position
 	_player.velocity = Vector3.ZERO
 	_player.rotation = Vector3.ZERO
-	_objective_label.text = "OBJECTIF  /  Transfère une propriété vers le cube bleu."
-	_status_label.text = "Salle réinitialisée."
+	_challenge_index = 0
+	_objective_label.text = CHALLENGES[0]["instruction"]
+	_status_label.text = "Salle réinitialisée. Reprends le premier défi."
