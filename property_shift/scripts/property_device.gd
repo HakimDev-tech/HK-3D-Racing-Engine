@@ -13,6 +13,8 @@ var _source_instance_id: int = 0
 var _beam_instance: MeshInstance3D
 var _beam_mesh: ImmediateMesh
 var _beam_material: StandardMaterial3D
+var _endpoint: MeshInstance3D
+var _endpoint_material: StandardMaterial3D
 var _last_target_id: int = 0
 var _last_prompt: String = ""
 var _highlighted_target: Node
@@ -32,6 +34,18 @@ func _ready() -> void:
 	_beam_material.emission = Color(0.18, 0.7, 1.0)
 	_beam_material.emission_energy_multiplier = 1.6
 
+	_endpoint = MeshInstance3D.new()
+	var endpoint_mesh := SphereMesh.new()
+	endpoint_mesh.radius = 0.09
+	endpoint_mesh.height = 0.18
+	_endpoint.mesh = endpoint_mesh
+	_endpoint_material = StandardMaterial3D.new()
+	_endpoint_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_endpoint_material.emission_enabled = true
+	_endpoint_material.emission_energy_multiplier = 2.0
+	_endpoint.material_override = _endpoint_material
+	add_child(_endpoint)
+
 
 func _process(_delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
@@ -44,17 +58,23 @@ func _process(_delta: float) -> void:
 
 	var viewport_center := get_viewport().get_visible_rect().size * 0.5
 	var origin := camera.project_ray_origin(viewport_center)
-	var endpoint: Vector3 = ray["position"] if not ray.is_empty() else origin + camera.project_ray_normal(viewport_center) * MAX_DISTANCE
+	var endpoint_position: Vector3 = ray["position"] if not ray.is_empty() else origin + camera.project_ray_normal(viewport_center) * MAX_DISTANCE
 
 	var beam_color := _get_beam_color()
 	_beam_material.emission = beam_color
 	_beam_material.albedo_color = beam_color
+	_endpoint_material.emission = beam_color
+	_endpoint_material.albedo_color = beam_color
 	_beam_mesh.clear_surfaces()
 	_beam_mesh.surface_begin(Mesh.PRIMITIVE_LINES, _beam_material)
 	_beam_mesh.surface_add_vertex(_beam_instance.to_local(origin))
-	_beam_mesh.surface_add_vertex(_beam_instance.to_local(endpoint))
+	_beam_mesh.surface_add_vertex(_beam_instance.to_local(endpoint_position))
 	_beam_mesh.surface_end()
-	_beam_instance.visible = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+
+	var aiming_active := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	_beam_instance.visible = aiming_active
+	_endpoint.visible = aiming_active and not ray.is_empty()
+	_endpoint.global_position = endpoint_position
 
 
 func _update_target_feedback(hit: Dictionary) -> void:
@@ -72,17 +92,17 @@ func _update_target_feedback(hit: Dictionary) -> void:
 		var target_property := int(target.get("property_type"))
 		if _carried_property == PROPERTY_NONE:
 			if target_property == PROPERTY_NONE:
-				prompt = "Objet neutre — vise un cube avec un anneau lumineux."
+				prompt = "Objet neutre — vise un cube avec une propriété."
 			else:
-				prompt = "Cible : " + _property_to_label(target_property) + " — CLIC GAUCHE pour absorber"
+				prompt = "Cible : " + target.call("get_property_label") + "  |  X : ABSORBER"
 				is_valid = true
 		elif target_id == _source_instance_id:
-			prompt = "Source déjà absorbée — vise un autre cube."
+			prompt = "Source absorbée — vise un autre cube."
 		else:
-			prompt = "Cible : " + target_name + " — CLIC GAUCHE pour transférer " + _property_to_label(_carried_property)
+			prompt = "Cible : " + target_name + "  |  X : TRANSFÉRER " + _property_to_label(_carried_property)
 			is_valid = true
 	else:
-		prompt = "Place le réticule sur un cube pour le sélectionner."
+		prompt = "Place le réticule au centre sur un cube."
 
 	if _highlighted_target != target:
 		if is_instance_valid(_highlighted_target):
@@ -100,7 +120,7 @@ func _update_target_feedback(hit: Dictionary) -> void:
 func interact(camera: Camera3D, player: Node3D) -> void:
 	var hit := _cast_ray(camera, player)
 	if hit.is_empty():
-		status_changed.emit("Aucune cible détectée. Place le réticule sur un cube.")
+		status_changed.emit("Aucune cible. Place le réticule sur un cube.")
 		return
 
 	var target := hit.get("collider") as Node
@@ -112,7 +132,7 @@ func interact(camera: Camera3D, player: Node3D) -> void:
 	if _carried_property == PROPERTY_NONE:
 		var target_property := int(target.get("property_type"))
 		if target_property == PROPERTY_NONE:
-			status_changed.emit("Cet objet est neutre. Cherche un cube avec un anneau lumineux.")
+			status_changed.emit("Objet neutre : choisis un cube portant une propriété.")
 			return
 
 		_carried_property = target_property
@@ -120,11 +140,11 @@ func interact(camera: Camera3D, player: Node3D) -> void:
 		target.call("set_property", PROPERTY_NONE)
 		var label := _property_to_label(_carried_property)
 		property_changed.emit(label)
-		status_changed.emit("Propriété " + label + " absorbée. Vise un autre cube.")
+		status_changed.emit(label + " absorbé. Vise un autre cube et appuie sur X.")
 		return
 
 	if target_id == _source_instance_id:
-		status_changed.emit("Choisis un autre objet pour transférer cette propriété.")
+		status_changed.emit("Vise un autre objet pour transférer cette propriété.")
 		return
 
 	var transferred_label := _property_to_label(_carried_property)
