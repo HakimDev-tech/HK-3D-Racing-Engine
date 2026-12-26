@@ -304,7 +304,7 @@ func _build_mechanisms() -> void:
 
 	var grip_gate := _create_moving_target("GripGate", Vector3(5.0, 2.5, -6.5), Vector3(3.2, 5.0, 0.28), Color(0.12, 0.62, 0.42))
 	_create_mechanism("GripStabilityZone", 2, Vector3(5.0, 1.0, -4.0), Vector3(3.1, 2.2, 4.2), 2, grip_gate, Vector3(5.0, 7.5, -6.5), 0.0)
-	_final_gate = _create_moving_target("FinalGate", Vector3(0.0, 2.5, -9.5), Vector3(4.0, 5.0, 0.28), Color(0.72, 0.72, 0.82))
+	_final_gate = _create_moving_target("FinalGate", Vector3(0.0, 2.5, -10.6), Vector3(4.0, 5.0, 0.28), Color(0.72, 0.72, 0.82))
 
 
 func _create_moving_target(target_name: String, location: Vector3, dimensions: Vector3, tint: Color) -> AnimatableBody3D:
@@ -562,7 +562,7 @@ func _on_mechanism_activated(mechanism_name: String, feedback: String) -> void:
 					_final_gate_tween.kill()
 				_final_gate_tween = create_tween()
 				_final_gate_tween.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-				_final_gate_tween.tween_property(_final_gate, "position", Vector3(0.0, 7.5, -9.5), 0.65)
+				_final_gate_tween.tween_property(_final_gate, "position", Vector3(0.0, 7.5, -10.6), 0.65)
 			_status_label.text = "ÉPREUVE FINALE VALIDÉE — sortie ouverte."
 		return
 	var expected := ""
@@ -595,7 +595,7 @@ func _start_final_challenge() -> void:
 	if _final_gate_tween and _final_gate_tween.is_running():
 		_final_gate_tween.kill()
 	if is_instance_valid(_final_gate):
-		_final_gate.position = Vector3(0.0, 2.5, -9.5)
+		_final_gate.position = Vector3(0.0, 2.5, -10.6)
 	_objective_label.text = _get_stage_instruction()
 	_update_challenge_progress()
 	_status_label.text = "Épreuve finale : les trois propriétés doivent de nouveau déclencher leur mécanisme."
@@ -632,7 +632,7 @@ func _reset_scene() -> void:
 	if _final_gate_tween and _final_gate_tween.is_running():
 		_final_gate_tween.kill()
 	if is_instance_valid(_final_gate):
-		_final_gate.position = Vector3(0.0, 2.5, -9.5)
+		_final_gate.position = Vector3(0.0, 2.5, -10.6)
 
 	for entry in _initial_objects:
 		var body: RigidBody3D = entry["node"]
