@@ -7,16 +7,16 @@ const MECHANISM_SCRIPT = preload("res://scripts/gameplay_mechanism.gd")
 
 const TOTAL_STAGES := 10
 const TRANSFER_STAGES := {
-	0: {"source": "BounceCube", "target": "TargetCube", "property": "REBON", "instruction": "1/9  Transfère REBON du cube orange vers le cube bleu."},
-	1: {"source": "GripCube", "target": "BounceCube", "property": "ADHÉRENCE", "instruction": "2/9  Transfère ADHÉRENCE du cube vert vers le cube orange."},
-	2: {"source": "HeavyCube", "target": "GripCube", "property": "POIDS", "instruction": "3/9  Transfère POIDS du cube violet vers le cube vert."},
-	3: {"source": "GripCube", "target": "HeavyCube", "property": "POIDS", "instruction": "4/9  Transfère POIDS au cube violet, puis place-le sur la plaque."},
-	5: {"source": "TargetCube", "target": "BounceCube", "property": "REBON", "instruction": "6/9  Transfère REBON au cube orange, puis déclenche le pad."},
-	7: {"source": "GripReserve", "target": "TargetCube", "property": "ADHÉRENCE", "instruction": "8/9  Transfère ADHÉRENCE au cube bleu et stabilise-le sur la rampe."}
+	0: {"source": "BounceCube", "target": "TargetCube", "property": "REBON", "instruction": "1/10  Transfère REBON du cube orange vers le cube bleu."},
+	1: {"source": "GripCube", "target": "BounceCube", "property": "ADHÉRENCE", "instruction": "2/10  Transfère ADHÉRENCE du cube vert vers le cube orange."},
+	2: {"source": "HeavyCube", "target": "GripCube", "property": "POIDS", "instruction": "3/10  Transfère POIDS du cube violet vers le cube vert."},
+	3: {"source": "GripCube", "target": "HeavyCube", "property": "POIDS", "instruction": "4/10  Transfère POIDS au cube violet, puis place-le sur la plaque."},
+	5: {"source": "TargetCube", "target": "BounceCube", "property": "REBON", "instruction": "6/10  Transfère REBON au cube orange, puis déclenche le pad."},
+	7: {"source": "GripReserve", "target": "TargetCube", "property": "ADHÉRENCE", "instruction": "8/10  Transfère ADHÉRENCE au cube bleu et stabilise-le sur la rampe."}
 }
 const STAGE_INSTRUCTIONS := {
-	4: "5/9  DÉFI POIDS — place le cube violet chargé sur la plaque de pression.",
-	6: "7/9  DÉFI REBON — fais tomber le cube orange rebondissant sur le pad.",
+	4: "5/10  DÉFI POIDS — place le cube violet chargé sur la plaque de pression.",
+	6: "7/10  DÉFI REBON — fais tomber le cube orange rebondissant sur le pad.",
 	8: "9/10  DÉFI ADHÉRENCE — stabilise le cube bleu sur la rampe.",
 	9: "10/10  ÉPREUVE FINALE — réactive la plaque de pression, le pad de rebond et la zone d’adhérence pour ouvrir la sortie."
 }
