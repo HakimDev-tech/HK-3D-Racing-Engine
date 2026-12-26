@@ -761,6 +761,9 @@ func _clear_frontend() -> void:
 
 func _show_menu_shell(title_text: String, subtitle: String = "") -> VBoxContainer:
 	_menu_mode = title_text
+	var focused_control := get_viewport().gui_get_focus_owner()
+	if is_instance_valid(focused_control):
+		focused_control.release_focus()
 	_clear_frontend()
 	var backdrop := ColorRect.new()
 	backdrop.color = Color(0.008, 0.018, 0.035, 0.91)
@@ -818,6 +821,8 @@ func _add_menu_button(column: VBoxContainer, caption: String, callback: Callable
 		callback.call()
 	)
 	column.add_child(button)
+	if get_viewport().gui_get_focus_owner() == null:
+		button.grab_focus()
 	return button
 
 
@@ -881,6 +886,7 @@ func _show_settings_menu() -> void:
 		_save_settings()
 	)
 	column.add_child(volume)
+	volume.grab_focus()
 	var sensitivity_label := Label.new()
 	sensitivity_label.text = "SENSIBILITÉ SOURIS  /  %.1f" % (float(_settings["mouse_sensitivity"]) * 1000.0)
 	column.add_child(sensitivity_label)
