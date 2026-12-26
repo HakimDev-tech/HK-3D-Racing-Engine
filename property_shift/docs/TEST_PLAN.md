@@ -1,4 +1,4 @@
-# Property Shift — plan de validation final P5
+# Property Shift — plan de validation final P6
 
 Ce document sépare les contrôles statiques accessibles depuis le dépôt des essais qui nécessitent le moteur Godot ou la machine Windows cible. Une fonctionnalité présente dans le code n'est pas considérée comme validée en runtime.
 
@@ -15,20 +15,20 @@ Ce document sépare les contrôles statiques accessibles depuis le dépôt des e
 
 | Contrôle | Résultat |
 |---|---|
-| Branche et HEAD | HEAD P4 confirmé avant intervention ; HEAD P5 contrôlé après publication sur `rebuild/property-shift` |
-| Périmètre du diff P5 | Six fichiers modifiés, tous sous `property_shift/` ; aucun fichier extérieur dans le diff |
+| Branche et HEAD | HEAD P5 confirmé avant P6 ; HEAD P6 contrôlé après publication sur `rebuild/property-shift` |
+| Périmètre du diff P6 | À vérifier après publication ; tous les chemins modifiés doivent rester sous `property_shift/` |
 | Arborescence du projet | Scène, configuration, six scripts, README et documents présents |
 | Scène principale | `scenes/main.tscn` référence `scripts/main.gd` |
 | Préchargements de scripts | Les scripts gameplay référencés existent dans le dossier du projet |
 | Configuration | Main scene, Compatibility et 1280 × 720 présents |
 | Progression et propriétés | Dix étapes, trois propriétés et trois modes de mécanismes présents dans le code |
 | Caméra et focus | Pivot caméra indépendant, rotation souris et notifications de focus présentes |
-| Duplication de fonctions | Aucune fonction dupliquée détectée dans `main.gd` |
+| Duplication de fonctions | Aucune fonction dupliquée détectée lors de la revue P5 ; revue P6 à consigner après inspection |
 | Délimiteurs source | Équilibre des parenthèses, crochets et accolades vérifié dans `main.gd` |
 | Sauvegarde | Fichier temporaire, vérification après écriture, sauvegarde .bak, récupération et instantané facultatif des mécanismes présents statiquement |
 | Navigation des menus | Cas Échap depuis Paramètres en pause corrigé par inspection statique ; test interactif non exécuté |
 | Restauration des mécanismes | État actif persisté et positions canoniques restaurées par inspection statique ; test runtime non exécuté |
-| CI GitHub | Aucun workflow run ni statut CI retourné pour le commit P5 contrôlé |
+| CI GitHub | À contrôler sur le commit P6 ; absence de run/statut ne constitue pas un test réussi |
 
 Ces contrôles ne constituent ni une compilation GDScript, ni un import Godot, ni un test de jeu.
 
@@ -99,3 +99,22 @@ Consigner les erreurs et avertissements du moteur. Un import headless réussi ne
 - **CI :** aucun résultat ne doit être interprété comme réussi si GitHub ne fournit aucun workflow run ou statut pour le commit concerné.
 
 Le périmètre P5 est clos côté implémentation. Les scénarios non exécutés sont des preuves de validation matérielle à recueillir, pas des fonctionnalités supplémentaires à développer. Aucune phase P6 n'est prévue.
+
+
+## Contrôles P6 ajoutés
+
+| ID | Scénario | Résultat attendu | Statut de cette session |
+|---|---|---|---|
+| G-24 | Depuis l’écran titre, ouvrir Paramètres puis presser Échap | Retour à l’écran titre ; aucune partie n’est démarrée | Non exécuté en runtime ; branche de navigation inspectée |
+| G-25 | Activer GRIP_ZONE avec un objet lent, puis lui faire dépasser le seuil sans le sortir de la zone | Le mécanisme se désactive et la porte revient à son état inactif | Non exécuté en runtime ; condition de désactivation inspectée |
+| G-26 | Charger une sauvegarde v2 contenant une identité d’objet inattendue ou des vecteurs hors limites | Sauvegarde rejetée avant toute modification de la scène ; sauvegarde valide de secours préservée | Non exécuté en runtime ; validation statique inspectée |
+| G-27 | Déclencher une décharge puis réinitialiser immédiatement l’appareil | Le tween et l’effet temporaire sont annulés sans référence active résiduelle | Non exécuté en runtime ; cycle de vie du tween inspecté |
+
+## Résultats de la consolidation P6
+
+- **Corrections inspectées statiquement :** navigation Échap depuis les Paramètres du titre et de Pause ; désactivation de GRIP_ZONE lorsque la stabilité est perdue ; validation d’identité et bornage des données sauvegardées ; suivi du tween de décharge.
+- **Compatibilité :** le format v2 est conservé et active_mechanisms reste facultatif ; G-22 continue de couvrir les sauvegardes v2 antérieures à P5.
+- **Tests non exécutés :** G-01 à G-27 n’ont pas été exécutés dans Godot pendant cette intervention. Les vérifications de code ne sont pas assimilées à des résultats runtime.
+- **CI :** seuls les runs et statuts réellement retournés par GitHub peuvent être consignés ; aucun statut absent n’est considéré comme une réussite.
+
+P6 est clôturée côté implémentation et publication après vérification du commit distant. Les validations moteur, gameplay, export et performances restent des preuves runtime non exécutées, sans constituer une phase de développement supplémentaire.
