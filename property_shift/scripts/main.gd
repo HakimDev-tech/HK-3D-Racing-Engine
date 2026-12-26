@@ -110,6 +110,10 @@ func _build_audio() -> void:
 	_audio_streams["absorb"] = _make_tone(520.0, 880.0, 0.11, 0.22)
 	_audio_streams["success"] = _make_tone(660.0, 1040.0, 0.18, 0.24)
 	_audio_streams["invalid"] = _make_tone(190.0, 120.0, 0.13, 0.18)
+	_audio_streams["transfer"] = _make_tone(390.0, 760.0, 0.16, 0.19)
+	_audio_streams["discharge"] = _make_tone(420.0, 95.0, 0.22, 0.17)
+	_audio_streams["mechanism"] = _make_tone(260.0, 620.0, 0.24, 0.20)
+	_audio_streams["menu"] = _make_tone(720.0, 560.0, 0.055, 0.10)
 
 
 func _make_tone(start_frequency: float, end_frequency: float, duration: float, volume: float) -> AudioStreamWAV:
@@ -553,7 +557,9 @@ func _update_challenge_progress() -> void:
 
 func _on_status_changed(message: String) -> void:
 	_status_label.text = message
-	if message.begins_with("Obstacle") or message.begins_with("Aucune cible") or message.begins_with("Objet neutre"):
+	if message.begins_with("DÉCHARGEMENT"):
+		_play_feedback_sound("discharge")
+	elif message.begins_with("Obstacle") or message.begins_with("Aucune cible") or message.begins_with("Objet neutre"):
 		_play_feedback_sound("invalid")
 
 
@@ -586,6 +592,7 @@ func _get_stage_instruction() -> String:
 
 
 func _on_transfer_completed(source: Node, target: Node, property_label: String) -> void:
+	_play_feedback_sound("transfer")
 	if not TRANSFER_STAGES.has(_challenge_index):
 		_status_label.text = "Transfert effectué. L’essai actuel attend une interaction physique."
 		return
@@ -604,7 +611,7 @@ func _on_transfer_completed(source: Node, target: Node, property_label: String) 
 
 func _on_mechanism_activated(mechanism_name: String, feedback: String) -> void:
 	_status_label.text = feedback
-	_play_feedback_sound("success")
+	_play_feedback_sound("mechanism")
 	if _challenge_index == 9:
 		if not _final_sequence.has(mechanism_name):
 			_final_sequence[mechanism_name] = true
@@ -803,7 +810,10 @@ func _add_menu_button(column: VBoxContainer, caption: String, callback: Callable
 	button.disabled = disabled
 	button.focus_mode = Control.FOCUS_ALL
 	button.add_theme_font_size_override("font_size", 16)
-	button.pressed.connect(callback)
+	button.pressed.connect(func() -> void:
+		_play_feedback_sound("menu")
+		callback.call()
+	)
 	column.add_child(button)
 	return button
 
@@ -1040,14 +1050,12 @@ func _load_game() -> bool:
 		return false
 	var parsed: Variant = JSON.parse_string(file.get_as_text())
 	file.close()
-	if not parsed is Dictionary or int(parsed.get("version", -1)) != SAVE_VERSION:
-		push_warning("Save file is invalid or uses an unsupported version.")
+	if not _is_valid_save_payload(parsed):
+		push_warning("Save file is corrupt, incomplete or uses an unsupported version.")
 		return false
-	var object_states: Variant = parsed.get("objects", [])
-	var saved_completed: Variant = parsed.get("completed_mechanisms", {})
-	var saved_final: Variant = parsed.get("final_sequence", {})
-	if not object_states is Array or not saved_completed is Dictionary or not saved_final is Dictionary:
-		return false
+	var object_states: Array = parsed["objects"]
+	var saved_completed: Dictionary = parsed["completed_mechanisms"]
+	var saved_final: Dictionary = parsed["final_sequence"]
 	_reset_scene()
 	for state in object_states:
 		if not state is Dictionary:
@@ -1084,6 +1092,75 @@ func _load_game() -> bool:
 	_objective_label.text = _get_stage_instruction()
 	_update_challenge_progress()
 	_status_label.text = "Sauvegarde restaurée. Les objets et la progression ont été rechargés."
+	return true
+
+
+func _is_valid_save_payload(payload: Variant) -> bool:
+	if not payload is Dictionary or int(payload.get("version", -1)) != SAVE_VERSION:
+		return false
+	var stage := int(payload.get("challenge_index", -1))
+	var objects: Variant = payload.get("objects", null)
+	var completed: Variant = payload.get("completed_mechanisms", null)
+	var final_state: Variant = payload.get("final_sequence", null)
+	var player_state: Variant = payload.get("player", null)
+	var moving: Variant = payload.get("moving_targets", null)
+	if stage < 0 or stage > TOTAL_STAGES:
+		return false
+	if not objects is Array or objects.size() != _initial_objects.size():
+		return false
+	if not completed is Dictionary or not final_state is Dictionary:
+		return false
+	if not player_state is Dictionary or not moving is Dictionary:
+		return false
+	if not _is_valid_vector_data(player_state.get("position", null)):
+		return false
+	if not _is_valid_vector_data(player_state.get("rotation", null)):
+		return false
+	if not _is_valid_vector_data(player_state.get("camera_rotation", null)):
+		return false
+	var seen: Dictionary = {}
+	for state in objects:
+		if not state is Dictionary:
+			return false
+		var object_name := str(state.get("name", ""))
+		if object_name.is_empty() or seen.has(object_name):
+			return false
+		if get_node_or_null(NodePath(object_name)) is not RigidBody3D:
+			return false
+		seen[object_name] = true
+		if not _is_valid_vector_data(state.get("position", null)):
+			return false
+		if not _is_valid_vector_data(state.get("rotation", null)):
+			return false
+		if not _is_valid_vector_data(state.get("linear_velocity", null)):
+			return false
+		if not _is_valid_vector_data(state.get("angular_velocity", null)):
+			return false
+		var property_value := int(state.get("property", -1))
+		if property_value < 0 or property_value > 3:
+			return false
+	for mechanism_name in completed.keys():
+		if not [ "PressurePlate", "BounceTrigger", "GripStabilityZone" ].has(str(mechanism_name)):
+			return false
+	for mechanism_name in final_state.keys():
+		if not [ "PressurePlate", "BounceTrigger", "GripStabilityZone" ].has(str(mechanism_name)):
+			return false
+	for target_name in moving.keys():
+		if not [ "PressureDoor", "BounceLift", "GripGate", "FinalGate" ].has(str(target_name)):
+			return false
+		if not _is_valid_vector_data(moving[target_name]):
+			return false
+	return seen.size() == _initial_objects.size()
+
+
+func _is_valid_vector_data(value: Variant) -> bool:
+	if not value is Array or value.size() != 3:
+		return false
+	for component in value:
+		if typeof(component) != TYPE_INT and typeof(component) != TYPE_FLOAT:
+			return false
+		if not is_finite(float(component)):
+			return false
 	return true
 
 
