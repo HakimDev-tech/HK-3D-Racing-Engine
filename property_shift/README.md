@@ -74,3 +74,19 @@ L'écran titre donne accès à une nouvelle partie, à la reprise d'une sauvegar
 ## Sauvegarde
 
 La progression est enregistrée dans le répertoire utilisateur Godot, pas dans le dépôt. La sauvegarde versionnée conserve l'étape, les propriétés, les positions, rotations et vitesses des objets expérimentaux, ainsi que les positions des mécanismes mobiles. Elle est actualisée après validation d'une étape et peut être déclenchée depuis le menu pause. Par sécurité, elle est différée si le noyau transporte une propriété : le joueur doit d'abord transférer ou décharger cette propriété.
+
+
+## Finition P3
+
+Le laboratoire dispose désormais d'une architecture visuelle structurée : plafond et nervures, trame au sol, panneaux muraux, encadrement de sortie et marquages chromatiques distincts pour les zones REBON, ADHÉRENCE et POIDS. Ces éléments utilisent des meshes et matériaux simples, sans textures externes ni lumières dynamiques supplémentaires.
+
+Les interactions disposent de retours sonores distincts pour l'absorption, le transfert, la décharge, les mécanismes, les erreurs et les actions de menu. Les sons sont synthétisés localement à partir de PCM.
+
+Le menu Paramètres propose trois profils graphiques réellement appliqués :
+- **LOW** : glow désactivé et éclairage réduit.
+- **MEDIUM** : glow modéré, profil par défaut.
+- **HIGH** : glow renforcé.
+
+La préférence graphique est enregistrée dans le fichier de configuration local. Le curseur est libéré lorsque la fenêtre perd le focus et recapturé au retour si le jeu n'est pas en pause. Les contrôles HUD décoratifs ignorent les événements souris afin de ne pas bloquer la caméra.
+
+Le chargement vérifie désormais la version, la structure, les objets attendus, les propriétés, les noms de mécanismes et les vecteurs numériques finis avant de modifier l'état courant. Une sauvegarde malformée est rejetée plutôt que partiellement restaurée.
