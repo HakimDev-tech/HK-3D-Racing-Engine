@@ -846,6 +846,11 @@ func _show_title_menu() -> void:
 func _on_pause_toggle_requested() -> void:
 	if not _game_started:
 		return
+	# Escape inside Settings returns to the previous pause context instead of
+	# unexpectedly resuming gameplay behind a dismissed settings panel.
+	if _menu_mode == "Paramètres":
+		_show_pause_menu()
+		return
 	if get_tree().paused:
 		_resume_game()
 	else:
@@ -1025,6 +1030,10 @@ func _save_game() -> void:
 			moving_states[node_name] = _vector_to_array(moving.position)
 	if _challenge_index >= TOTAL_STAGES:
 		moving_states["FinalGate"] = _vector_to_array(Vector3(0.0, 7.5, -10.6))
+	var active_mechanisms: Dictionary = {}
+	for mechanism in _mechanisms:
+		if is_instance_valid(mechanism):
+			active_mechanisms[mechanism.name] = bool(mechanism.call("is_active"))
 	var camera_pivot := _player.get_node_or_null("CameraPivot") as Node3D
 	var player_state := {
 		"position": _vector_to_array(_player.global_position),
@@ -1037,6 +1046,7 @@ func _save_game() -> void:
 		"challenge_index": _challenge_index,
 		"completed_mechanisms": _completed_mechanisms,
 		"final_sequence": _final_sequence,
+		"active_mechanisms": active_mechanisms,
 		"objects": object_states,
 		"moving_targets": moving_states
 	}
@@ -1121,6 +1131,8 @@ func _load_game() -> bool:
 	var object_states: Array = parsed["objects"]
 	var saved_completed: Dictionary = parsed["completed_mechanisms"]
 	var saved_final: Dictionary = parsed["final_sequence"]
+	var has_active_mechanism_snapshot: bool = parsed.has("active_mechanisms")
+	var saved_active: Dictionary = parsed.get("active_mechanisms", {})
 	_reset_scene()
 	for state in object_states:
 		if not state is Dictionary:
@@ -1154,6 +1166,12 @@ func _load_game() -> bool:
 	_completed_mechanisms = saved_completed
 	_final_sequence = saved_final
 	_update_mechanism_availability()
+	# P5 snapshots active states explicitly. Older version-2 saves do not carry
+	# this field and retain their historical moving-target restoration behavior.
+	if has_active_mechanism_snapshot:
+		for mechanism in _mechanisms:
+			if is_instance_valid(mechanism):
+				mechanism.call("restore_active_state", bool(saved_active.get(mechanism.name, false)))
 	_objective_label.text = _get_stage_instruction()
 	_update_challenge_progress()
 	_status_label.text = "Sauvegarde restaurée depuis la copie de secours." if recovered_from_backup else "Sauvegarde restaurée. Les objets et la progression ont été rechargés."
@@ -1175,13 +1193,14 @@ func _is_valid_save_payload(payload: Variant) -> bool:
 	var final_state: Variant = payload.get("final_sequence", null)
 	var player_state: Variant = payload.get("player", null)
 	var moving: Variant = payload.get("moving_targets", null)
+	var active_mechanisms: Variant = payload.get("active_mechanisms", {})
 	if stage < 0 or stage > TOTAL_STAGES:
 		return false
 	if not objects is Array or objects.size() != _initial_objects.size():
 		return false
 	if not completed is Dictionary or not final_state is Dictionary:
 		return false
-	if not player_state is Dictionary or not moving is Dictionary:
+	if not player_state is Dictionary or not moving is Dictionary or not active_mechanisms is Dictionary:
 		return false
 	if not _is_valid_vector_data(player_state.get("position", null)):
 		return false
@@ -1230,6 +1249,11 @@ func _is_valid_save_payload(payload: Variant) -> bool:
 		if not [ "PressureDoor", "BounceLift", "GripGate", "FinalGate" ].has(str(target_name)):
 			return false
 		if not _is_valid_vector_data(moving[target_name]):
+			return false
+	for mechanism_name in active_mechanisms.keys():
+		if not [ "PressurePlate", "BounceTrigger", "GripStabilityZone" ].has(str(mechanism_name)):
+			return false
+		if typeof(active_mechanisms[mechanism_name]) != TYPE_BOOL:
 			return false
 	return seen.size() == _initial_objects.size()
 
