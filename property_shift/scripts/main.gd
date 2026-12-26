@@ -46,7 +46,7 @@ var _game_started := false
 var _settings := {"master_volume": 0.8, "mouse_sensitivity": 0.0024, "invert_mouse_y": false}
 const SETTINGS_PATH := "user://property_shift_settings.cfg"
 const SAVE_PATH := "user://property_shift_save.json"
-const SAVE_VERSION := 1
+const SAVE_VERSION := 2
 
 
 func _ready() -> void:
@@ -930,8 +930,15 @@ func _save_game() -> void:
 			moving_states[node_name] = _vector_to_array(moving.position)
 	if _challenge_index >= TOTAL_STAGES:
 		moving_states["FinalGate"] = _vector_to_array(Vector3(0.0, 7.5, -10.6))
+	var camera_pivot := _player.get_node_or_null("CameraPivot") as Node3D
+	var player_state := {
+		"position": _vector_to_array(_player.global_position),
+		"rotation": _vector_to_array(_player.rotation),
+		"camera_rotation": _vector_to_array(camera_pivot.global_rotation) if is_instance_valid(camera_pivot) else [deg_to_rad(-3.0), 0.0, 0.0]
+	}
 	var payload := {
 		"version": SAVE_VERSION,
+		"player": player_state,
 		"challenge_index": _challenge_index,
 		"completed_mechanisms": _completed_mechanisms,
 		"final_sequence": _final_sequence,
@@ -979,6 +986,14 @@ func _load_game() -> bool:
 		body.call("set_property", int(state.get("property", 0)))
 		body.freeze = false
 		body.sleeping = false
+	var saved_player: Variant = parsed.get("player", {})
+	if saved_player is Dictionary:
+		_player.global_position = _array_to_vector(saved_player.get("position", []), _player_start_position)
+		_player.rotation = _array_to_vector(saved_player.get("rotation", []), Vector3.ZERO)
+		_player.velocity = Vector3.ZERO
+		var camera_pivot := _player.get_node_or_null("CameraPivot") as Node3D
+		if is_instance_valid(camera_pivot):
+			camera_pivot.global_rotation = _array_to_vector(saved_player.get("camera_rotation", []), Vector3(deg_to_rad(-3.0), 0.0, 0.0))
 	var moving_states: Variant = parsed.get("moving_targets", {})
 	if moving_states is Dictionary:
 		for node_name in moving_states.keys():
