@@ -1,5 +1,5 @@
 # PROPERTY SHIFT — MASTER ROADMAP
-## Feuille de route maîtresse d'implémentation, de validation et de réalisation — clôture P5
+## Feuille de route maîtresse d'implémentation, de validation et de réalisation — clôture P6
 
 **Version :** 1.1 · **Branche :** `rebuild/property-shift` · **Projet :** `property_shift/`  
 **Moteur :** Godot 4.x Standard / GDScript · **Cible :** Windows 10 x64 · **Budget :** 0
@@ -395,7 +395,7 @@ Tant que cette boucle n'est pas convaincante, le projet doit rester petit, rapid
 
 ## 11. P5 — Intervention finale de consolidation et clôture
 
-P5 est la dernière intervention d'implémentation dans le périmètre actuel de Property Shift. Elle ne crée pas de nouveau système de gameplay et ne modifie pas le concept, les dix étapes, les trois propriétés, les trois mécanismes, les contrôles ou les profils graphiques.
+P5 a consolidé les sauvegardes et la navigation de pause. P6 constitue l'intervention finale de durcissement et de clôture dans le périmètre actuel de Property Shift. Elle ne crée pas de nouveau système de gameplay et ne modifie pas le concept, les dix étapes, les trois propriétés, les trois mécanismes, les contrôles ou les profils graphiques.
 
 ### Corrections livrées
 
@@ -408,4 +408,31 @@ P5 est la dernière intervention d'implémentation dans le périmètre actuel de
 
 L'implémentation dans le périmètre convenu est consolidée et publiée. Cela ne constitue pas une certification runtime : aucun import headless, lancement du jeu, test physique, export Windows ou relevé FPS ne peut être déclaré sans exécution effective dans Godot et sur le matériel concerné.
 
-Les scénarios du plan de test restent une procédure de validation de livraison à exécuter sur la machine cible, et non une phase d'implémentation supplémentaire. Les performances à 1280 × 720 et l'objectif de 30 FPS restent non mesurés. Aucun travail P6 n'est défini ou ouvert.
+Les scénarios du plan de test restent une procédure de validation de livraison à exécuter sur la machine cible, et non une phase d'implémentation supplémentaire. Les performances à 1280 × 720 et l'objectif de 30 FPS restent non mesurés. La consolidation finale P6 est documentée en section 12 ; aucune phase ultérieure n'est définie dans le périmètre actuel.
+
+
+---
+
+## 12. P6 — Perfectionnement final, durcissement et clôture
+
+P6 est la dernière intervention d’implémentation du périmètre actuel. Elle n’ajoute aucun système de gameplay et conserve les dix étapes, les trois propriétés, les trois mécanismes, le mode expérimentation, les contrôles, le renderer Compatibility et le format de sauvegarde version 2.
+
+### Défauts corrigés
+
+- **Contexte des menus :** Échap depuis Paramètres retourne à l’écran titre si les paramètres ont été ouverts depuis le titre, ou au menu Pause s’ils ont été ouverts pendant une partie suspendue.
+- **Cohérence de GRIP_ZONE :** l’activation est retirée si aucun corps admissible n’est suffisamment lent. Un objet qui accélère dans le volume ne maintient plus indéfiniment la porte ouverte.
+- **Validation des sauvegardes :** les identités des objets sont comparées à la liste exacte des objets expérimentaux attendus. Les positions, rotations et vitesses du joueur, des objets et des cibles mobiles sont contrôlées contre des bornes de sécurité, en complément de la validation numérique finie existante. Une donnée hors limites est rejetée avant la restauration.
+- **Cycle de vie des effets :** le tween de décharge est suivi avec les autres effets temporaires et peut être annulé par le reset de l’appareil.
+
+### Compatibilité et périmètre
+
+- Le format de sauvegarde reste en version 2 ; aucun changement de schéma ni migration destructive n’est effectué.
+- Le champ facultatif active_mechanisms continue d’accepter les sauvegardes v2 antérieures à P5.
+- Aucun asset, service, compte, plugin ou coût externe n’est introduit.
+- Aucun fichier hors de property_shift/ n’est modifié.
+
+### Validation et clôture
+
+La revue P6 comprend une inspection des scripts, de la scène principale, de la configuration Godot et des documents. Les corrections sont couvertes par les nouveaux scénarios G-24 à G-27 du plan de test. Ces scénarios restent marqués non exécutés en runtime. L’environnement d’édition ne dispose pas d’un moteur Godot utilisable : aucune compilation GDScript, aucun import headless, aucune session de jeu, aucun export Windows et aucune mesure de performance matérielle ne sont revendiqués.
+
+P6 est close côté implémentation et publication lorsque le commit distant et le périmètre du diff sont vérifiés. La certification runtime reste explicitement distincte et ne peut être déduite de la seule inspection du dépôt.
