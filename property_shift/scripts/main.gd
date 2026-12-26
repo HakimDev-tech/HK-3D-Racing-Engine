@@ -49,6 +49,8 @@ var _game_started := false
 var _settings := {"master_volume": 0.8, "mouse_sensitivity": 0.0024, "invert_mouse_y": false, "quality": 1}
 const SETTINGS_PATH := "user://property_shift_settings.cfg"
 const SAVE_PATH := "user://property_shift_save.json"
+const SAVE_BACKUP_PATH := "user://property_shift_save.json.bak"
+const SAVE_TEMP_PATH := "user://property_shift_save.json.tmp"
 const SAVE_VERSION := 2
 
 
@@ -825,7 +827,7 @@ func _show_title_menu() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var column := _show_menu_shell("Property Shift", "LABORATOIRE DE PHYSIQUE  /  Une propriété. Deux objets. De nouvelles possibilités.")
 	_add_menu_button(column, "NOUVELLE PARTIE", Callable(self, "_start_new_game"))
-	_add_menu_button(column, "CONTINUER", Callable(self, "_continue_game"), not FileAccess.file_exists(SAVE_PATH))
+	_add_menu_button(column, "CONTINUER", Callable(self, "_continue_game"), not _has_save_file())
 	_add_menu_button(column, "PARAMÈTRES", Callable(self, "_show_settings_menu"))
 	_add_menu_button(column, "QUITTER", Callable(self, "_quit_game"))
 	var footer := Label.new()
@@ -1029,30 +1031,82 @@ func _save_game() -> void:
 		"objects": object_states,
 		"moving_targets": moving_states
 	}
-	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-	if file == null:
-		_status_label.text = "Échec de sauvegarde : espace utilisateur inaccessible."
-		return
-	file.store_string(JSON.stringify(payload))
-	var write_error := file.get_error()
-	file.close()
-	if write_error != OK:
-		_status_label.text = "Échec de sauvegarde : erreur pendant l’écriture (%s)." % error_string(write_error)
+	if not _write_save_transactionally(JSON.stringify(payload)):
+		_status_label.text = "Échec de sauvegarde : écriture ou vérification impossible."
 		return
 	if _status_label != null:
 		_status_label.text = "Progression sauvegardée localement."
 
 
-func _load_game() -> bool:
-	if not FileAccess.file_exists(SAVE_PATH):
-		return false
-	var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
+func _has_save_file() -> bool:
+	return FileAccess.file_exists(SAVE_PATH) or FileAccess.file_exists(SAVE_BACKUP_PATH)
+
+
+func _read_valid_save_payload(path: String) -> Variant:
+	if not FileAccess.file_exists(path):
+		return null
+	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null:
-		return false
+		return null
 	var parsed: Variant = JSON.parse_string(file.get_as_text())
 	file.close()
-	if not _is_valid_save_payload(parsed):
-		push_warning("Save file is corrupt, incomplete or uses an unsupported version.")
+	return parsed if _is_valid_save_payload(parsed) else null
+
+
+func _write_save_transactionally(contents: String) -> bool:
+	var temporary_file := FileAccess.open(SAVE_TEMP_PATH, FileAccess.WRITE)
+	if temporary_file == null:
+		return false
+	temporary_file.store_string(contents)
+	var write_error := temporary_file.get_error()
+	temporary_file.close()
+	if write_error != OK:
+		if FileAccess.file_exists(SAVE_TEMP_PATH):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_TEMP_PATH))
+		return false
+
+	var primary_path := ProjectSettings.globalize_path(SAVE_PATH)
+	var backup_path := ProjectSettings.globalize_path(SAVE_BACKUP_PATH)
+	var temporary_path := ProjectSettings.globalize_path(SAVE_TEMP_PATH)
+	var previous_primary_is_valid := _read_valid_save_payload(SAVE_PATH) != null
+	if previous_primary_is_valid:
+		if FileAccess.file_exists(SAVE_BACKUP_PATH):
+			var remove_backup_error := DirAccess.remove_absolute(backup_path)
+			if remove_backup_error != OK:
+				DirAccess.remove_absolute(temporary_path)
+				return false
+		var backup_error := DirAccess.rename_absolute(primary_path, backup_path)
+		if backup_error != OK:
+			DirAccess.remove_absolute(temporary_path)
+			return false
+	elif FileAccess.file_exists(SAVE_PATH):
+		# A malformed primary must not replace a potentially recoverable backup.
+		var remove_primary_error := DirAccess.remove_absolute(primary_path)
+		if remove_primary_error != OK:
+			DirAccess.remove_absolute(temporary_path)
+			return false
+
+	var promote_error := DirAccess.rename_absolute(temporary_path, primary_path)
+	if promote_error != OK:
+		if previous_primary_is_valid and FileAccess.file_exists(SAVE_BACKUP_PATH):
+			DirAccess.rename_absolute(backup_path, primary_path)
+		return false
+	if _read_valid_save_payload(SAVE_PATH) == null:
+		DirAccess.remove_absolute(primary_path)
+		if previous_primary_is_valid and FileAccess.file_exists(SAVE_BACKUP_PATH):
+			DirAccess.rename_absolute(backup_path, primary_path)
+		return false
+	return true
+
+
+func _load_game() -> bool:
+	var parsed: Variant = _read_valid_save_payload(SAVE_PATH)
+	var recovered_from_backup := false
+	if parsed == null:
+		parsed = _read_valid_save_payload(SAVE_BACKUP_PATH)
+		recovered_from_backup = parsed != null
+	if parsed == null:
+		push_warning("No valid Property Shift save or backup could be loaded.")
 		return false
 	var object_states: Array = parsed["objects"]
 	var saved_completed: Dictionary = parsed["completed_mechanisms"]
@@ -1092,7 +1146,7 @@ func _load_game() -> bool:
 	_update_mechanism_availability()
 	_objective_label.text = _get_stage_instruction()
 	_update_challenge_progress()
-	_status_label.text = "Sauvegarde restaurée. Les objets et la progression ont été rechargés."
+	_status_label.text = "Sauvegarde restaurée depuis la copie de secours." if recovered_from_backup else "Sauvegarde restaurée. Les objets et la progression ont été rechargés."
 	return true
 
 
@@ -1143,8 +1197,12 @@ func _is_valid_save_payload(payload: Variant) -> bool:
 	for mechanism_name in completed.keys():
 		if not [ "PressurePlate", "BounceTrigger", "GripStabilityZone" ].has(str(mechanism_name)):
 			return false
+		if typeof(completed[mechanism_name]) != TYPE_BOOL or not completed[mechanism_name]:
+			return false
 	for mechanism_name in final_state.keys():
 		if not [ "PressurePlate", "BounceTrigger", "GripStabilityZone" ].has(str(mechanism_name)):
+			return false
+		if typeof(final_state[mechanism_name]) != TYPE_BOOL or not final_state[mechanism_name]:
 			return false
 	for target_name in moving.keys():
 		if not [ "PressureDoor", "BounceLift", "GripGate", "FinalGate" ].has(str(target_name)):
