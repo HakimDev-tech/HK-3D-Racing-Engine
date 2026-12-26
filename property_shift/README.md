@@ -112,3 +112,15 @@ La consolidation P5 corrige deux cas de cohérence identifiés lors de la revue 
 Le champ active_mechanisms est facultatif à la lecture : les sauvegardes version 2 antérieures restent acceptées et conservent leur ancien chemin de restauration. La version du format n'est pas incrémentée et aucune sauvegarde existante n'est migrée ou supprimée.
 
 La validation de livraison reste séparée de l'implémentation : l'import Godot, les essais en jeu, l'export Windows et les mesures sur Intel HD Graphics 4400 doivent être observés sur une machine disposant du moteur et du matériel concernés. Aucun résultat de ce type n'est revendiqué par cette revue statique.
+
+
+## Consolidation finale P6
+
+La revue P6 corrige trois défauts de cohérence et de robustesse sans modifier le périmètre du jeu :
+
+- Échap depuis les Paramètres ouverts à l’écran titre revient désormais à l’écran titre ; depuis une partie en pause, il revient au menu Pause.
+- Une zone ADHÉRENCE se désactive si l’objet qui l’active cesse d’être stable, même s’il reste physiquement dans la zone.
+- La validation des sauvegardes version 2 vérifie désormais les identités exactes des objets attendus et des bornes physiques plausibles pour les positions, rotations et vitesses. Les fichiers invalides sont rejetés avant toute restauration. Le format v2 et la compatibilité des anciennes sauvegardes sont conservés.
+- Les tweens de décharge sont suivis et arrêtés lors du reset de l’appareil, comme les autres effets temporaires.
+
+Les contrôles statiques P6 et les scénarios supplémentaires G-24 à G-27 sont consignés dans [docs/TEST_PLAN.md](docs/TEST_PLAN.md). Aucun import Godot, test runtime, export Windows ou relevé FPS n’est revendiqué : ces validations restent non exécutées dans l’environnement de cette intervention.
