@@ -1205,6 +1205,17 @@ func _is_valid_save_payload(payload: Variant) -> bool:
 		return false
 	if not player_state is Dictionary or not moving is Dictionary or not active_mechanisms is Dictionary:
 		return false
+	if moving.size() != 4:
+		return false
+	for required_target in ["PressureDoor", "BounceLift", "GripGate", "FinalGate"]:
+		if not moving.has(required_target):
+			return false
+	if payload.has("active_mechanisms") and active_mechanisms.size() != _mechanisms.size():
+		return false
+	if payload.has("active_mechanisms"):
+		for mechanism in _mechanisms:
+			if not active_mechanisms.has(mechanism.name):
+				return false
 	if not _is_bounded_vector_data(player_state.get("position", null), Vector3(-11.5, -1.0, -11.5), Vector3(11.5, 18.0, 11.5)):
 		return false
 	if not _is_bounded_vector_data(player_state.get("rotation", null), Vector3.ONE * -1000.0, Vector3.ONE * 1000.0):
