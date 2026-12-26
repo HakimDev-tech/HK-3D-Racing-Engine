@@ -250,6 +250,67 @@ func _build_test_objects() -> void:
 	_create_physics_object("GripReserve", Vector3(8.0, 0.75, 6.0), Color(0.16, 0.78, 0.48), 2)
 
 
+func _build_mechanisms() -> void:
+	var pressure_door := _create_moving_target("PressureDoor", Vector3(0.0, 2.5, -11.35), Vector3(4.0, 5.0, 0.28), Color(0.16, 0.48, 0.62))
+	_create_mechanism("PressurePlate", 0, Vector3(5.0, 0.42, 3.0), Vector3(2.7, 0.7, 2.7), 3, pressure_door, Vector3(0.0, 7.5, -11.35), 0.0)
+
+	var bounce_platform := _create_moving_target("BounceLift", Vector3(-5.0, 0.35, -7.5), Vector3(3.0, 0.4, 2.0), Color(0.78, 0.34, 0.12))
+	_create_mechanism("BounceTrigger", 1, Vector3(-5.0, 0.42, -5.0), Vector3(3.0, 0.7, 3.0), 1, bounce_platform, Vector3(-5.0, 2.1, -7.5), 2.5)
+
+	var grip_gate := _create_moving_target("GripGate", Vector3(7.0, 2.5, -4.0), Vector3(0.28, 5.0, 3.0), Color(0.12, 0.62, 0.42))
+	_create_mechanism("GripStabilityZone", 2, Vector3(5.0, 1.0, -4.0), Vector3(3.1, 2.2, 4.2), 2, grip_gate, Vector3(7.0, 7.5, -4.0), 0.0)
+
+
+func _create_moving_target(target_name: String, location: Vector3, dimensions: Vector3, tint: Color) -> AnimatableBody3D:
+	var body := AnimatableBody3D.new()
+	body.name = target_name
+	body.position = location
+	var mesh_instance := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	mesh_instance.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = tint
+	material.metallic = 0.28
+	material.roughness = 0.48
+	mesh_instance.material_override = material
+	body.add_child(mesh_instance)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = dimensions
+	collision.shape = shape
+	body.add_child(collision)
+	add_child(body)
+	return body
+
+
+func _create_mechanism(mechanism_name: String, mode: int, location: Vector3, dimensions: Vector3, required_property: int, target: Node3D, active_position: Vector3, duration: float) -> void:
+	var area := Area3D.new()
+	area.name = mechanism_name
+	area.set_script(MECHANISM_SCRIPT)
+	area.set("mode", mode)
+	area.set("required_property", required_property)
+	area.set("minimum_mass", 5.0)
+	area.set("minimum_bounce_speed", 0.8)
+	area.set("stable_speed", 1.25)
+	area.set("stable_duration", 0.8)
+	area.set("bounce_impulse", 7.5)
+	area.set("target_path", NodePath("../" + target.name))
+	area.set("target_active_position", active_position)
+	area.set("target_inactive_position", target.position)
+	area.set("timed_duration", duration)
+	area.position = location
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = dimensions
+	collision.shape = shape
+	area.add_child(collision)
+	area.activated.connect(_on_mechanism_activated)
+	area.deactivated.connect(_on_mechanism_deactivated)
+	add_child(area)
+	_mechanisms.append(area)
+
+
 func _create_physics_object(object_name: String, location: Vector3, tint: Color, initial_property: int) -> void:
 	var body := RigidBody3D.new()
 	body.set_script(OBJECT_SCRIPT)
@@ -478,6 +539,9 @@ func _reset_scene() -> void:
 	_player.global_position = _player_start_position
 	_player.velocity = Vector3.ZERO
 	_player.rotation = Vector3.ZERO
+	var camera_pivot := _player.get_node_or_null("CameraPivot") as Node3D
+	if camera_pivot != null:
+		camera_pivot.global_rotation = Vector3(deg_to_rad(-3.0), 0.0, 0.0)
 	_challenge_index = 0
 	_objective_label.text = _get_stage_instruction()
 	_update_challenge_progress()
