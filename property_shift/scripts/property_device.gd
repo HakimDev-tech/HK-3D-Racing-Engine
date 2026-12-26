@@ -199,7 +199,7 @@ func _update_target_feedback(hit: Dictionary) -> void:
 		elif target_id == _source_instance_id:
 			prompt = "%s  •  SOURCE NEUTRALISÉE  •  Choisis une autre cible" % target_name
 		else:
-			prompt = "%s  •  %s → %s  •  X : TRANSFÉRER" % [target_name, _property_to_label(target_property), _property_to_label(_carried_property)]
+			prompt = "%s  •  %s → %s  •  Z : TRANSFÉRER" % [target_name, _property_to_label(target_property), _property_to_label(_carried_property)]
 			valid = true
 	elif not hit.is_empty():
 		prompt = "OBSTACLE  •  Ligne de visée bloquée"
