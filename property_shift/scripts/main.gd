@@ -72,7 +72,12 @@ func _build_environment() -> void:
 	environment.background_color = Color(0.025, 0.04, 0.07)
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.48, 0.58, 0.74)
-	environment.ambient_light_energy = 0.78
+	environment.ambient_light_energy = 0.82
+	# Compatibility renderer: emissive materials and restrained glow provide low-cost bloom-like feedback.
+	environment.glow_enabled = true
+	environment.glow_intensity = 0.55
+	environment.glow_strength = 0.72
+	environment.glow_bloom = 0.08
 	world.environment = environment
 	add_child(world)
 
@@ -127,7 +132,8 @@ func _build_player() -> void:
 	body_mesh.position.y = 0.9
 	var body_material := StandardMaterial3D.new()
 	body_material.albedo_color = Color(0.12, 0.65, 0.88)
-	body_material.roughness = 0.65
+	body_material.roughness = 0.38
+	body_material.metallic = 0.28
 	body_mesh.material_override = body_material
 	_player.add_child(body_mesh)
 
@@ -145,15 +151,56 @@ func _build_player() -> void:
 	visor.material_override = visor_material
 	_player.add_child(visor)
 
-	var pack := MeshInstance3D.new()
+	var pack := Node3D.new()
+	pack.name = "EnergyPack"
+	pack.position = Vector3(0.0, 1.0, 0.38)
+	_player.add_child(pack)
+
+	var pack_shell := MeshInstance3D.new()
 	var pack_mesh := BoxMesh.new()
 	pack_mesh.size = Vector3(0.48, 0.56, 0.22)
-	pack.mesh = pack_mesh
-	pack.position = Vector3(0.0, 1.0, 0.38)
+	pack_shell.mesh = pack_mesh
 	var pack_material := StandardMaterial3D.new()
-	pack_material.albedo_color = Color(0.055, 0.17, 0.25)
-	pack.material_override = pack_material
-	_player.add_child(pack)
+	pack_material.albedo_color = Color(0.025, 0.065, 0.095)
+	pack_material.metallic = 0.82
+	pack_material.roughness = 0.28
+	pack_shell.material_override = pack_material
+	pack.add_child(pack_shell)
+
+	var core := MeshInstance3D.new()
+	core.name = "EnergyCore"
+	var core_mesh := SphereMesh.new()
+	core_mesh.radius = 0.14
+	core_mesh.height = 0.28
+	core.mesh = core_mesh
+	core.position = Vector3(0.0, 0.0, 0.13)
+	var core_material := StandardMaterial3D.new()
+	core_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	core_material.albedo_color = Color(0.12, 0.72, 1.0)
+	core_material.emission_enabled = true
+	core_material.emission = Color(0.12, 0.72, 1.0)
+	core_material.emission_energy_multiplier = 0.0
+	core.material_override = core_material
+	core.visible = false
+	pack.add_child(core)
+
+	var left_rail := MeshInstance3D.new()
+	var rail_mesh := BoxMesh.new()
+	rail_mesh.size = Vector3(0.055, 0.48, 0.26)
+	left_rail.mesh = rail_mesh
+	left_rail.position.x = -0.25
+	var rail_material := StandardMaterial3D.new()
+	rail_material.albedo_color = Color(0.08, 0.3, 0.42)
+	rail_material.metallic = 0.9
+	rail_material.roughness = 0.22
+	left_rail.material_override = rail_material
+	pack.add_child(left_rail)
+
+	var right_rail := MeshInstance3D.new()
+	right_rail.mesh = rail_mesh
+	right_rail.position.x = 0.25
+	right_rail.material_override = rail_material
+	pack.add_child(right_rail)
 
 	var pivot := Node3D.new()
 	pivot.name = "CameraPivot"
@@ -311,7 +358,7 @@ func _build_hud() -> void:
 	layer.add_child(_target_label)
 
 	var controls := Label.new()
-	controls.text = "FLÈCHES : déplacer   •   SOURIS : caméra   •   ESPACE : sauter   •   X : absorber / transférer   •   Z : décharger   •   R : reset   •   ÉCHAP : souris"
+	controls.text = "FLÈCHES : déplacer  •  SOURIS : caméra  •  ESPACE : sauter  •  X : absorber / transférer  •  Z : décharger  •  R : reset  •  ÉCHAP : souris"
 	controls.position = Vector2(18.0, 680.0)
 	controls.size = Vector2(1240.0, 28.0)
 	controls.add_theme_font_size_override("font_size", 12)
@@ -333,10 +380,10 @@ func _on_status_changed(message: String) -> void:
 
 func _on_property_changed(property_label: String) -> void:
 	if property_label == "AUCUNE":
-		_property_label.text = "CAPACITÉ TRANSPORTÉE  /  AUCUNE"
+		_property_label.text = "NOYAU ÉNERGÉTIQUE  /  VIDE"
 		_property_label.add_theme_color_override("font_color", Color(0.65, 0.85, 1.0))
 		return
-	_property_label.text = "CAPACITÉ ACQUISE  /  " + property_label
+	_property_label.text = "NOYAU CHARGÉ  /  " + property_label
 	var property_color := Color(1.0, 0.65, 0.28)
 	match property_label:
 		"ADHÉRENCE": property_color = Color(0.3, 1.0, 0.62)
