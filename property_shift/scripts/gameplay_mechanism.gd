@@ -1,0 +1,145 @@
+extends Area3D
+
+signal activated(mechanism_name: String, feedback: String)
+signal deactivated(mechanism_name: String)
+
+enum Mode { PRESSURE, BOUNCE, GRIP_ZONE }
+
+@export var mode: Mode = Mode.PRESSURE
+@export var required_property: int = 3
+@export var minimum_mass: float = 5.0
+@export var minimum_bounce_speed: float = 1.0
+@export var stable_speed: float = 1.1
+@export var stable_duration: float = 0.75
+@export var bounce_impulse: float = 7.5
+@export var target_path: NodePath
+@export var target_active_position := Vector3.ZERO
+@export var target_inactive_position := Vector3.ZERO
+@export var timed_duration: float = 0.0
+
+var _occupants: Dictionary = {}
+var _stable_time: float = 0.0
+var _is_active := false
+var _target: Node3D
+var _target_home := Vector3.ZERO
+var _target_tween: Tween
+var _timer: Timer
+
+
+func _ready() -> void:
+	collision_layer = 0
+	collision_mask = 1
+	monitoring = true
+	body_entered.connect(_on_body_entered)
+	body_exited.connect(_on_body_exited)
+	if not target_path.is_empty():
+		_target = get_node_or_null(target_path) as Node3D
+		if is_instance_valid(_target):
+			_target_home = _target.position
+			if target_inactive_position == Vector3.ZERO:
+				target_inactive_position = _target_home
+	if timed_duration > 0.0:
+		_timer = Timer.new()
+		_timer.one_shot = true
+		_timer.timeout.connect(_on_timer_timeout)
+		add_child(_timer)
+
+
+func _physics_process(delta: float) -> void:
+	if _is_active or mode != Mode.GRIP_ZONE:
+		return
+	var has_valid_body := false
+	for id in _occupants.keys():
+		var body := instance_from_id(int(id)) as RigidBody3D
+		if not is_instance_valid(body):
+			_occupants.erase(id)
+			continue
+		if _body_has_required_property(body) and body.linear_velocity.length() <= stable_speed:
+			has_valid_body = true
+			break
+	if has_valid_body:
+		_stable_time += delta
+		if _stable_time >= stable_duration:
+			_activate("ADHÉRENCE stabilisée : surface maîtrisée.")
+	else:
+		_stable_time = 0.0
+
+
+func _on_body_entered(body: Node3D) -> void:
+	if not body is RigidBody3D or not body.is_in_group("shiftable"):
+		return
+	_occupants[body.get_instance_id()] = true
+	match mode:
+		Mode.PRESSURE:
+			if _body_has_required_property(body) and body.mass >= minimum_mass:
+				_activate("PRESSION VALIDÉE : masse suffisante.")
+		Mode.BOUNCE:
+			if _body_has_required_property(body):
+				var rigid := body as RigidBody3D
+				if absf(rigid.linear_velocity.y) >= minimum_bounce_speed:
+					rigid.linear_velocity.y = maxf(rigid.linear_velocity.y, bounce_impulse)
+					_activate("IMPULSION VALIDÉE : rebond détecté.")
+
+
+func _on_body_exited(body: Node3D) -> void:
+	_occupants.erase(body.get_instance_id())
+	if mode == Mode.PRESSURE and _is_active and timed_duration <= 0.0:
+		var still_pressed := false
+		for id in _occupants.keys():
+			var other := instance_from_id(int(id)) as RigidBody3D
+			if is_instance_valid(other) and _body_has_required_property(other) and other.mass >= minimum_mass:
+				still_pressed = true
+				break
+		if not still_pressed:
+			_deactivate()
+
+
+func _body_has_required_property(body: RigidBody3D) -> bool:
+	return is_instance_valid(body) and int(body.get("property_type")) == required_property
+
+
+func _activate(feedback: String) -> void:
+	if _is_active:
+		return
+	_is_active = true
+	_stable_time = 0.0
+	_move_target(true)
+	activated.emit(name, feedback)
+	if _timer != null:
+		_timer.start(timed_duration)
+
+
+func _deactivate() -> void:
+	if not _is_active:
+		return
+	_is_active = false
+	_stable_time = 0.0
+	_move_target(false)
+	deactivated.emit(name)
+
+
+func _move_target(active: bool) -> void:
+	if not is_instance_valid(_target):
+		return
+	if _target_tween and _target_tween.is_running():
+		_target_tween.kill()
+	var destination := target_active_position if active else target_inactive_position
+	_target_tween = create_tween()
+	_target_tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	_target_tween.tween_property(_target, "position", destination, 0.45)
+
+
+func _on_timer_timeout() -> void:
+	_deactivate()
+
+
+func reset_mechanism() -> void:
+	if _timer != null:
+		_timer.stop()
+	if _target_tween and _target_tween.is_running():
+		_target_tween.kill()
+	_is_active = false
+	_stable_time = 0.0
+	_occupants.clear()
+	if is_instance_valid(_target):
+		_target.position = target_inactive_position
