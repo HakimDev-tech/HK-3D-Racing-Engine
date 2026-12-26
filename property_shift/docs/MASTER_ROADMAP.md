@@ -327,24 +327,20 @@ Pour chaque testeur, relever : compréhension sans explication, temps jusqu'au p
 
 ---
 
-## 7. Prochaine séquence de travail — priorité stricte
+## 7. Validation manuelle avant distribution
 
-### P0-A — Vérifier contrôles et interactions
-Récupérer la dernière version de la branche, lancer Godot 4.x Compatibility, tester flèches, souris, indépendance caméra/personnage, Échap, X, Z, rayon, réticule et surlignage. Corriger toute erreur Output avant de continuer.
+Les systèmes ci-dessous sont présents dans le code de la branche. Leur présence ne remplace pas une validation dans Godot sur la machine cible. Exécuter les scénarios du document `docs/TEST_PLAN.md` avant toute diffusion d'un build.
 
-### P0-B — Valider les propriétés
-Tester séparément REBON, ADHÉRENCE et POIDS. Ajuster les paramètres si les différences ne sont pas évidentes. Vérifier collisions et reset.
+Priorités de validation :
+1. Importer le projet avec Godot 4.x Standard et vérifier l'absence d'erreurs GDScript.
+2. Lancer la scène principale en renderer Compatibility.
+3. Tester la capture souris, la rotation de caméra, l'indépendance caméra/personnage, les menus, la pause et la reprise.
+4. Jouer les dix étapes dans l'ordre, tester les trois propriétés, les mécanismes, les resets et le mode expérimentation.
+5. Vérifier sauvegarde, reprise, corruption du fichier principal et récupération depuis la copie `.bak`.
+6. Mesurer les performances sur la configuration Intel HD Graphics 4400 à 1280 × 720.
+7. Tester un export Windows autonome sur une machine sans éditeur Godot.
 
-### P0-C — Valider les défis
-Tester les trois combinaisons attendues, puis essayer volontairement de valider avec mauvaise source, mauvaise propriété et mauvaise cible. Vérifier progression et reset.
-
-### P0-D — Mesurer les performances
-Mesurer sur le PC de référence. Corriger toute baisse avant d'ajouter des détails.
-
-### P0-E — Tester le plaisir
-Faire jouer une personne sans lui expliquer les solutions. Observer compréhension, réussite et expérimentation. Décider ensuite de l'ajout de contenu.
-
-**Ne pas démarrer de nouvelle mécanique, de menu complexe ou de refonte artistique majeure avant P0-A à P0-E.**
+Aucun résultat runtime ou FPS ne doit être renseigné sans exécution réelle. Les statuts actuels sont récapitulés en section 9 et dans le plan de test.
 
 ---
 
@@ -363,26 +359,28 @@ Une fonctionnalité non testée porte le statut **implémentée — validation e
 
 ---
 
-## 9. État de référence au moment de la rédaction
+## 9. État de référence vérifié sur la branche `rebuild/property-shift`
 
-| Élément | Statut honnête |
+| Élément | Statut vérifiable |
 |---|---|
-| Dossier Godot dans le dépôt | Créé |
-| Salle de laboratoire générée par code | Implémentée |
-| Renderer Compatibility | Configuré |
-| Personnage et caméra troisième personne | Implémentés ; indépendance à retester après modification |
-| Flèches / souris / Espace / X / Z / R / Échap | Implémentés dans le dernier lot ; tests complets en attente |
-| Trois propriétés | Implémentées ; équilibre à tester |
-| Rayon, réticule et feedback | Implémentés dans le dernier lot ; validation en attente |
-| Trois défis | Implémentés dans le dernier lot ; validation en attente |
-| Reset | Implémenté ; cas limites en attente |
-| Premier rendu dans Godot | Observé sur capture fournie |
-| Tests complets du gameplay | Non confirmés |
-| FPS mesurés sur PC cible | Non mesurés |
-| Plaisir validé par testeurs | Non évalué |
+| Projet Godot et scène principale | Présents ; références de fichiers vérifiées statiquement |
+| Renderer Compatibility et fenêtre 1280 × 720 | Configurés dans `project.godot` |
+| Personnage, déplacement et caméra indépendante | Implémentés ; validation runtime en attente |
+| Flèches / souris / Espace / X / Z / R / Échap | Contrôles configurés dans le code ; validation runtime en attente |
+| REBON / ADHÉRENCE / POIDS | Trois propriétés implémentées dans `physics_object.gd` |
+| Mécanismes PRESSURE / BOUNCE / GRIP_ZONE | Implémentés ; interactions physiques non testées dans cette session |
+| Progression | Dix étapes déclarées dans `main.gd` |
+| Menus, pause et paramètres | Implémentés ; navigation runtime non testée |
+| Sauvegarde versionnée | Implémentée ; écriture temporaire, copie de secours et récupération ajoutées en P4 ; tests runtime en attente |
+| Environnement procédural, audio et profils graphiques | Implémentés dans le code ; rendu et audio non mesurés |
+| Revue statique de la branche | Effectuée ; fichiers et chemins contrôlés, aucune fonction dupliquée détectée dans `main.gd` |
+| Validation GDScript par Godot | Non exécutée dans l'environnement de cette session |
+| Import headless et tests runtime | Non exécutés |
+| Tests de progression et de physique | Non exécutés |
+| FPS et mémoire sur PC cible | Non mesurés |
 | Export Windows autonome | Non réalisé |
 
-Mettre ce tableau à jour à chaque jalon. Il constitue la référence de statut et empêche de déclarer une réussite non vérifiée.
+Ce tableau distingue explicitement la présence du code, la vérification statique et la validation par exécution. Il doit être actualisé uniquement à partir de tests observés.
 
 ---
 
