@@ -37,7 +37,7 @@ Le changement de propriété remplace les paramètres physiques précédents. Le
 
 ## Progression
 
-Neuf étapes ordonnées :
+Dix étapes ordonnées :
 1. Transférer REBON de BounceCube vers TargetCube.
 2. Transférer ADHÉRENCE de GripCube vers BounceCube.
 3. Transférer POIDS de HeavyCube vers GripCube.
