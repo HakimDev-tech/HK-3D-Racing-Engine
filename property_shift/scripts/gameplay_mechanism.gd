@@ -20,6 +20,7 @@ enum Mode { PRESSURE, BOUNCE, GRIP_ZONE }
 var _occupants: Dictionary = {}
 var _stable_time: float = 0.0
 var _is_active := false
+var _is_enabled := true
 var _target: Node3D
 var _target_home := Vector3.ZERO
 var _target_tween: Tween
@@ -29,7 +30,7 @@ var _timer: Timer
 func _ready() -> void:
 	collision_layer = 0
 	collision_mask = 1
-	monitoring = true
+	monitoring = _is_enabled
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)
 	if not target_path.is_empty():
@@ -46,7 +47,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if _is_active or mode != Mode.GRIP_ZONE:
+	if not _is_enabled or _is_active or mode != Mode.GRIP_ZONE:
 		return
 	var has_valid_body := false
 	for id in _occupants.keys():
@@ -66,6 +67,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _on_body_entered(body: Node3D) -> void:
+	if not _is_enabled:
+		return
 	if not body is RigidBody3D or not body.is_in_group("shiftable"):
 		return
 	_occupants[body.get_instance_id()] = true
@@ -99,7 +102,7 @@ func _body_has_required_property(body: RigidBody3D) -> bool:
 
 
 func _activate(feedback: String) -> void:
-	if _is_active:
+	if not _is_enabled or _is_active:
 		return
 	_is_active = true
 	_stable_time = 0.0
@@ -131,6 +134,13 @@ func _move_target(active: bool) -> void:
 
 func _on_timer_timeout() -> void:
 	_deactivate()
+
+
+func set_enabled(enabled: bool) -> void:
+	_is_enabled = enabled
+	monitoring = enabled
+	if not enabled:
+		reset_mechanism()
 
 
 func reset_mechanism() -> void:
